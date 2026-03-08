@@ -9,6 +9,8 @@ import Outfits from "./pages/Outfits";
 import Chat from "./pages/Chat";
 import Wardrobe from "./pages/Wardrobe";
 import Profile from "./pages/Profile";
+import Auth from "./pages/Auth";
+import Favourites from "./pages/Favourites";
 import AppLayout from "./components/AppLayout";
 import NotFound from "./pages/NotFound";
 
@@ -22,12 +24,14 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
+          <Route path="/auth" element={<Auth />} />
           <Route element={<AppLayout />}>
             <Route path="/analyze" element={<Analyze />} />
             <Route path="/outfits" element={<Outfits />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/wardrobe" element={<Wardrobe />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/favourites" element={<Favourites />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
