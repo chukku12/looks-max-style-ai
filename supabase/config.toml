@@ -1,0 +1,4 @@
+project_id = "dnbyzttvzolvkuthktfm"
+
+[functions.fashion-chat]
+verify_jwt = false
