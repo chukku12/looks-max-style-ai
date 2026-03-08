@@ -1,0 +1,98 @@
+import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut } from "lucide-react";
+
+const menuItems = [
+  { icon: Crown, label: "Upgrade to Premium", accent: true },
+  { icon: Bell, label: "Notifications" },
+  { icon: Settings, label: "Preferences" },
+  { icon: Shield, label: "Privacy" },
+  { icon: HelpCircle, label: "Help & Support" },
+];
+
+const stats = [
+  { value: "12", label: "Outfits" },
+  { value: "8.4", label: "Avg Score" },
+  { value: "6", label: "Analyses" },
+];
+
+const Profile = () => {
+  return (
+    <div className="px-5 pt-14">
+      {/* Avatar */}
+      <div className="flex flex-col items-center mb-8 animate-fade-up">
+        <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mb-3 ring-2 ring-primary/30 ring-offset-2 ring-offset-background">
+          <span className="text-3xl">👤</span>
+        </div>
+        <h2 className="font-display text-xl font-bold text-foreground">
+          Style Explorer
+        </h2>
+        <p className="text-muted-foreground text-sm font-body">Free Plan</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-3 gap-3 mb-8">
+        {stats.map((stat) => (
+          <div
+            key={stat.label}
+            className="glass-card rounded-2xl p-4 text-center"
+          >
+            <p className="text-gold-gradient font-display text-2xl font-bold">
+              {stat.value}
+            </p>
+            <p className="text-muted-foreground text-xs font-body mt-1">
+              {stat.label}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* Premium Banner */}
+      <div className="bg-gold-gradient rounded-2xl p-5 mb-6 shadow-gold">
+        <div className="flex items-center gap-3">
+          <Crown className="w-8 h-8 text-primary-foreground" />
+          <div>
+            <p className="font-display font-bold text-primary-foreground">
+              Go Premium
+            </p>
+            <p className="text-primary-foreground/70 text-xs font-body">
+              Unlimited scans, virtual try-on & more
+            </p>
+          </div>
+        </div>
+        <button className="mt-3 w-full py-2.5 rounded-xl bg-background/90 text-foreground text-sm font-body font-semibold hover:bg-background transition-colors">
+          $9.99/month
+        </button>
+      </div>
+
+      {/* Menu */}
+      <div className="space-y-1">
+        {menuItems.map(({ icon: Icon, label, accent }) => (
+          <button
+            key={label}
+            className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-secondary transition-colors text-left"
+          >
+            <Icon
+              className={`w-5 h-5 ${accent ? "text-primary" : "text-muted-foreground"}`}
+            />
+            <span
+              className={`flex-1 text-sm font-body font-medium ${
+                accent ? "text-primary" : "text-foreground"
+              }`}
+            >
+              {label}
+            </span>
+            <ChevronRight className="w-4 h-4 text-muted-foreground" />
+          </button>
+        ))}
+
+        <button className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-secondary transition-colors text-left mt-4">
+          <LogOut className="w-5 h-5 text-destructive" />
+          <span className="text-sm font-body font-medium text-destructive">
+            Log Out
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default Profile;
