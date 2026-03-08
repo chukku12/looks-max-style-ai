@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,100 +13,144 @@ serve(async (req) => {
   }
 
   try {
-    const { occasion } = await req.json();
-    if (!occasion) {
+    const { occasion, image } = await req.json();
+    if (!occasion || !image) {
       return new Response(
-        JSON.stringify({ error: "Missing occasion" }),
+        JSON.stringify({ error: "Missing occasion or image" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
+    // Get auth user for storage
+    const authHeader = req.headers.get("Authorization");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const prompt = `You are an expert fashion stylist. Generate 3 unique, stylish outfit suggestions for a "${occasion}" occasion.
-
-Return your response in EXACTLY this JSON format (no markdown, no code blocks, just raw JSON):
-[
-  {
-    "name": "Outfit name (creative, 2-3 words)",
-    "items": ["item1", "item2", "item3", "item4"],
-    "score": 8.5,
-    "tip": "One sentence styling tip for this outfit"
-  },
-  {
-    "name": "Outfit name",
-    "items": ["item1", "item2", "item3", "item4"],
-    "score": 9.0,
-    "tip": "One sentence styling tip"
-  },
-  {
-    "name": "Outfit name",
-    "items": ["item1", "item2", "item3", "item4"],
-    "score": 8.8,
-    "tip": "One sentence styling tip"
-  }
-]
-
-Be specific with items (e.g., "Navy slim chinos" not just "pants"). Include shoes and accessories. Vary the styles from safe to bold. Scores should be realistic (7-10).`;
-
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    // Step 1: Analyze the photo with text model to get description
+    const analyzeResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [{ role: "user", content: prompt }],
+        model: "google/gemini-2.5-flash",
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: `Analyze this person's photo. Describe their body type, skin tone, hair color, and current style. Then suggest a perfect ${occasion} outfit that would look amazing on them. Be very specific about colors, fabrics, and styles that complement their features. Keep it to 2-3 sentences for the description and 2-3 sentences for the outfit suggestion.`,
+              },
+              {
+                type: "image_url",
+                image_url: { url: image },
+              },
+            ],
+          },
+        ],
       }),
     });
 
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+    if (!analyzeResponse.ok) {
+      const status = analyzeResponse.status;
+      if (status === 429) {
+        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again." }), {
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: "AI usage limit reached. Please add credits." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
+      if (status === 402) {
+        return new Response(JSON.stringify({ error: "AI usage limit reached." }), {
+          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
-      const t = await response.text();
-      console.error("AI gateway error:", response.status, t);
+      throw new Error("Analysis failed");
+    }
+
+    const analyzeData = await analyzeResponse.json();
+    const description = analyzeData.choices?.[0]?.message?.content || "";
+
+    // Step 2: Generate outfit image using image model
+    const imagePrompt = `Generate a fashion outfit flatlay image for a ${occasion} occasion. Based on this person's analysis: ${description}. Show the complete outfit laid out beautifully on a clean background - include top, bottom, shoes, and accessories. Professional fashion photography style, high quality, well-lit.`;
+
+    const imageResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash-image",
+        messages: [{ role: "user", content: imagePrompt }],
+        modalities: ["image", "text"],
+      }),
+    });
+
+    if (!imageResponse.ok) {
+      const status = imageResponse.status;
+      if (status === 429) {
+        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again." }), {
+          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (status === 402) {
+        return new Response(JSON.stringify({ error: "AI usage limit reached." }), {
+          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const t = await imageResponse.text();
+      console.error("Image gen error:", status, t);
+      throw new Error("Image generation failed");
+    }
+
+    const imageData = await imageResponse.json();
+    const generatedImageUrl = imageData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    const imageDescription = imageData.choices?.[0]?.message?.content || "";
+
+    if (!generatedImageUrl) {
       return new Response(
-        JSON.stringify({ error: "AI service error" }),
+        JSON.stringify({ error: "Failed to generate outfit image. Please try again." }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const data = await response.json();
-    const content = data.choices?.[0]?.message?.content;
+    // Step 3: Upload generated image to storage
+    const base64Data = generatedImageUrl.replace(/^data:image\/\w+;base64,/, "");
+    const imageBytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
+    const fileName = `generated/${crypto.randomUUID()}.png`;
 
-    if (!content) {
+    const { error: uploadError } = await supabase.storage
+      .from("outfit-images")
+      .upload(fileName, imageBytes, { contentType: "image/png", upsert: false });
+
+    if (uploadError) {
+      console.error("Upload error:", uploadError);
+      // Return the base64 image directly as fallback
       return new Response(
-        JSON.stringify({ error: "No result returned." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({
+          image_url: generatedImageUrl,
+          description: description,
+          outfit_details: imageDescription,
+          stored: false,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    let parsed;
-    try {
-      const cleaned = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
-      parsed = JSON.parse(cleaned);
-    } catch {
-      console.error("Failed to parse AI JSON:", content);
-      return new Response(
-        JSON.stringify({ error: "Failed to parse outfits. Please try again." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    const { data: publicUrl } = supabase.storage.from("outfit-images").getPublicUrl(fileName);
 
     return new Response(
-      JSON.stringify({ outfits: parsed }),
+      JSON.stringify({
+        image_url: publicUrl.publicUrl,
+        description: description,
+        outfit_details: imageDescription,
+        stored: true,
+      }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {
