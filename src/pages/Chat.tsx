@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Send, Sparkles } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Send, Sparkles, Loader2 } from "lucide-react";
+import { streamChat } from "@/lib/ai-chat";
+import { toast } from "sonner";
 
 type Message = {
   id: number;
@@ -24,21 +26,59 @@ const Chat = () => {
     },
   ]);
   const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const handleSend = () => {
-    if (!input.trim()) return;
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSend = async () => {
+    if (!input.trim() || isLoading) return;
+
     const userMsg: Message = { id: Date.now(), role: "user", content: input };
-    setMessages((prev) => [
-      ...prev,
-      userMsg,
-      {
-        id: Date.now() + 1,
-        role: "assistant",
-        content:
-          "Great question! To give you the best advice, I'd recommend uploading a photo in the Analyze tab first. That way I can tailor my suggestions to your body type, skin tone, and personal style. In the meantime, here are some universal tips: stick to well-fitted clothes, build a capsule wardrobe with neutral basics, and don't be afraid to add one bold accent piece! 🔥",
-      },
-    ]);
+    const newMessages = [...messages, userMsg];
+    setMessages(newMessages);
     setInput("");
+    setIsLoading(true);
+
+    let assistantContent = "";
+
+    const upsertAssistant = (chunk: string) => {
+      assistantContent += chunk;
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        if (last?.role === "assistant" && last.id === -1) {
+          return prev.map((m, i) =>
+            i === prev.length - 1 ? { ...m, content: assistantContent } : m
+          );
+        }
+        return [...prev, { id: -1, role: "assistant", content: assistantContent }];
+      });
+    };
+
+    try {
+      await streamChat({
+        messages: newMessages
+          .filter((m) => m.id !== 1) // exclude initial greeting
+          .map(({ role, content }) => ({ role, content })),
+        onDelta: (chunk) => upsertAssistant(chunk),
+        onDone: () => {
+          setIsLoading(false);
+          // Replace temp id
+          setMessages((prev) =>
+            prev.map((m) => (m.id === -1 ? { ...m, id: Date.now() } : m))
+          );
+        },
+        onError: (error) => {
+          setIsLoading(false);
+          toast.error(error);
+        },
+      });
+    } catch {
+      setIsLoading(false);
+      toast.error("Failed to connect. Please try again.");
+    }
   };
 
   return (
@@ -61,7 +101,7 @@ const Chat = () => {
             className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"} animate-fade-up`}
           >
             <div
-              className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm font-body leading-relaxed ${
+              className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm font-body leading-relaxed whitespace-pre-wrap ${
                 msg.role === "user"
                   ? "bg-gold-gradient text-primary-foreground rounded-br-md"
                   : "glass-card text-foreground rounded-bl-md"
@@ -71,6 +111,14 @@ const Chat = () => {
             </div>
           </div>
         ))}
+
+        {isLoading && messages[messages.length - 1]?.role === "user" && (
+          <div className="flex justify-start animate-fade-up">
+            <div className="glass-card rounded-2xl rounded-bl-md px-4 py-3">
+              <Loader2 className="w-4 h-4 text-primary animate-spin" />
+            </div>
+          </div>
+        )}
 
         {/* Quick Prompts */}
         {messages.length <= 1 && (
@@ -86,6 +134,8 @@ const Chat = () => {
             ))}
           </div>
         )}
+
+        <div ref={messagesEndRef} />
       </div>
 
       {/* Input */}
@@ -99,13 +149,18 @@ const Chat = () => {
             onKeyDown={(e) => e.key === "Enter" && handleSend()}
             placeholder="Ask your stylist..."
             className="flex-1 bg-transparent text-foreground placeholder:text-muted-foreground text-sm font-body outline-none"
+            disabled={isLoading}
           />
           <button
             onClick={handleSend}
-            disabled={!input.trim()}
+            disabled={!input.trim() || isLoading}
             className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center text-primary-foreground disabled:opacity-30 transition-opacity"
           >
-            <Send className="w-4 h-4" />
+            {isLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Send className="w-4 h-4" />
+            )}
           </button>
         </div>
       </div>
