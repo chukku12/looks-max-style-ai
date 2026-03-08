@@ -1,0 +1,106 @@
+import { CheckCircle, XCircle, Sparkles, Lightbulb } from "lucide-react";
+
+interface BodyAnalysisResultProps {
+  result: {
+    bodyShape: string;
+    bodyShapeDescription: string;
+    shoulderWidth: string;
+    waistProportion: string;
+    heightEstimate: string;
+    bestStyles: string[];
+    avoidStyles: string[];
+    idealFit: string;
+    outfitShapes: string[];
+    tips: string[];
+  };
+}
+
+const BodyAnalysisResult = ({ result }: BodyAnalysisResultProps) => (
+  <div className="space-y-4 animate-fade-up">
+    {/* Body Shape */}
+    <div className="glass-card rounded-2xl p-5">
+      <p className="text-primary text-xs font-body font-semibold mb-2">BODY SHAPE</p>
+      <h3 className="font-display text-2xl font-bold text-foreground capitalize">
+        {result.bodyShape}
+      </h3>
+      <p className="text-muted-foreground text-sm font-body mt-1">
+        {result.bodyShapeDescription}
+      </p>
+      <div className="flex flex-wrap gap-2 mt-3">
+        <span className="px-3 py-1 rounded-xl bg-secondary text-secondary-foreground text-xs font-body">
+          Shoulders: {result.shoulderWidth}
+        </span>
+        <span className="px-3 py-1 rounded-xl bg-secondary text-secondary-foreground text-xs font-body">
+          Waist: {result.waistProportion}
+        </span>
+        <span className="px-3 py-1 rounded-xl bg-secondary text-secondary-foreground text-xs font-body">
+          Height: {result.heightEstimate}
+        </span>
+      </div>
+    </div>
+
+    {/* Best Styles */}
+    <div className="glass-card rounded-2xl p-5">
+      <div className="flex items-center gap-2 mb-3">
+        <CheckCircle className="w-4 h-4 text-green-400" />
+        <p className="font-body font-semibold text-sm text-foreground">Best Styles For You</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {result.bestStyles.map((style) => (
+          <span key={style} className="px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-body font-medium">
+            {style}
+          </span>
+        ))}
+      </div>
+    </div>
+
+    {/* Avoid */}
+    <div className="glass-card rounded-2xl p-5">
+      <div className="flex items-center gap-2 mb-3">
+        <XCircle className="w-4 h-4 text-destructive" />
+        <p className="font-body font-semibold text-sm text-foreground">Styles to Avoid</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {result.avoidStyles.map((style) => (
+          <span key={style} className="px-3 py-1.5 rounded-xl bg-destructive/10 text-destructive text-xs font-body font-medium">
+            {style}
+          </span>
+        ))}
+      </div>
+    </div>
+
+    {/* Ideal Fit */}
+    <div className="glass-card rounded-2xl p-5">
+      <div className="flex items-center gap-2 mb-2">
+        <Sparkles className="w-4 h-4 text-primary" />
+        <p className="font-body font-semibold text-sm text-foreground">Ideal Fit</p>
+      </div>
+      <p className="text-muted-foreground text-sm font-body">{result.idealFit}</p>
+      <div className="flex flex-wrap gap-2 mt-3">
+        {result.outfitShapes.map((shape) => (
+          <span key={shape} className="px-3 py-1.5 rounded-xl bg-secondary text-secondary-foreground text-xs font-body">
+            {shape}
+          </span>
+        ))}
+      </div>
+    </div>
+
+    {/* Tips */}
+    <div className="glass-card rounded-2xl p-5 border-primary/20">
+      <div className="flex items-center gap-2 mb-3">
+        <Lightbulb className="w-4 h-4 text-primary" />
+        <p className="font-body font-semibold text-sm text-foreground">Pro Tips</p>
+      </div>
+      <ul className="space-y-2">
+        {result.tips.map((tip, i) => (
+          <li key={i} className="text-muted-foreground text-sm font-body flex gap-2">
+            <span className="text-primary font-semibold">{i + 1}.</span>
+            {tip}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+);
+
+export default BodyAnalysisResult;
