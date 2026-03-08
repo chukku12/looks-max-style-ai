@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.fashion-analyze]
 verify_jwt = false
+
+[functions.fashion-generate-outfit]
+verify_jwt = false
