@@ -12,6 +12,7 @@ import Wardrobe from "./pages/Wardrobe";
 import Profile from "./pages/Profile";
 import Auth from "./pages/Auth";
 import Favourites from "./pages/Favourites";
+import StyleReport from "./pages/StyleReport";
 import AppLayout from "./components/AppLayout";
 import NotFound from "./pages/NotFound";
 
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/wardrobe" element={<Wardrobe />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/favourites" element={<Favourites />} />
+            <Route path="/style-report" element={<StyleReport />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -1,6 +1,8 @@
-import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3 } from "lucide-react";
 
 const menuItems = [
+  { icon: BarChart3, label: "Weekly Style Report", path: "/style-report" },
   { icon: Crown, label: "Upgrade to Premium", accent: true },
   { icon: Bell, label: "Notifications" },
   { icon: Settings, label: "Preferences" },
@@ -15,6 +17,7 @@ const stats = [
 ];
 
 const Profile = () => {
+  const navigate = useNavigate();
   return (
     <div className="px-5 pt-14">
       {/* Avatar */}
@@ -65,9 +68,10 @@ const Profile = () => {
 
       {/* Menu */}
       <div className="space-y-1">
-        {menuItems.map(({ icon: Icon, label, accent }) => (
+        {menuItems.map(({ icon: Icon, label, accent, path }) => (
           <button
             key={label}
+            onClick={() => path && navigate(path)}
             className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-secondary transition-colors text-left"
           >
             <Icon
