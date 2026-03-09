@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Sparkles, ArrowRight, Loader2, Camera, Upload, Heart, Download, Image as ImageIcon, X,
+  Sparkles, ArrowRight, Loader2, Camera, Upload, Heart, Download, Image as ImageIcon, X, Swords,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -135,15 +135,23 @@ const Outfits = () => {
             Upload your photo & get AI outfit suggestions
           </p>
         </div>
-        <button
-          onClick={() => {
-            if (!user) { navigate("/auth"); return; }
-            navigate("/favourites");
-          }}
-          className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center"
-        >
-          <Heart className="w-5 h-5 text-primary" />
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={() => navigate("/outfit-battle")}
+            className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center"
+          >
+            <Swords className="w-5 h-5 text-primary" />
+          </button>
+          <button
+            onClick={() => {
+              if (!user) { navigate("/auth"); return; }
+              navigate("/favourites");
+            }}
+            className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center"
+          >
+            <Heart className="w-5 h-5 text-primary" />
+          </button>
+        </div>
       </div>
 
       {/* Photo Upload */}

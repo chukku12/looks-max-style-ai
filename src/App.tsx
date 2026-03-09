@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Analyze from "./pages/Analyze";
 import Outfits from "./pages/Outfits";
+import OutfitBattle from "./pages/OutfitBattle";
 import Chat from "./pages/Chat";
 import Wardrobe from "./pages/Wardrobe";
 import Profile from "./pages/Profile";
@@ -28,6 +29,7 @@ const App = () => (
           <Route element={<AppLayout />}>
             <Route path="/analyze" element={<Analyze />} />
             <Route path="/outfits" element={<Outfits />} />
+            <Route path="/outfit-battle" element={<OutfitBattle />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/wardrobe" element={<Wardrobe />} />
             <Route path="/profile" element={<Profile />} />
