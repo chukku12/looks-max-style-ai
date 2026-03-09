@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.fashion-face-tryon]
 verify_jwt = false
+
+[functions.fashion-wardrobe-outfit]
+verify_jwt = false
