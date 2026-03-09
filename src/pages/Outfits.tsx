@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Sparkles, ArrowRight, Loader2, Camera, Upload, Heart, Download, Image as ImageIcon, X,
+  Sparkles, ArrowRight, Loader2, Camera, Upload, Heart, Download, Image as ImageIcon, X, Swords,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
