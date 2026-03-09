@@ -254,6 +254,7 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
                   </button>
                 ))}
               </div>
+            )}
           </div>
         </div>
 
