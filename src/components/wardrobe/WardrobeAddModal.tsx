@@ -112,8 +112,8 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-background/60 backdrop-blur-sm">
-      <div className="w-full max-w-lg glass-card rounded-t-3xl p-6 pb-24 animate-fade-up border-t border-border/50 max-h-[85vh] overflow-y-auto">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-background/60 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-lg glass-card rounded-t-3xl animate-fade-up border-t border-border/50 max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-display text-xl font-bold">Add Item</h2>
           <button
