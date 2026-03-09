@@ -68,9 +68,10 @@ const Profile = () => {
 
       {/* Menu */}
       <div className="space-y-1">
-        {menuItems.map(({ icon: Icon, label, accent }) => (
+        {menuItems.map(({ icon: Icon, label, accent, path }) => (
           <button
             key={label}
+            onClick={() => path && navigate(path)}
             className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-secondary transition-colors text-left"
           >
             <Icon
