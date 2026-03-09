@@ -17,6 +17,7 @@ const stats = [
 ];
 
 const Profile = () => {
+  const navigate = useNavigate();
   return (
     <div className="px-5 pt-14">
       {/* Avatar */}
