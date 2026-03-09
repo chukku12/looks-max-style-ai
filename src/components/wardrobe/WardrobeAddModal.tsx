@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { X, Plus, Loader2, Camera, Image as ImageIcon } from "lucide-react";
+import { X, Loader2, Camera, Image as ImageIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -7,11 +7,6 @@ import { useNavigate } from "react-router-dom";
 import type { WardrobeItem } from "@/pages/Wardrobe";
 
 const categories = ["Tops", "Bottoms", "Shoes", "Accessories"];
-
-const colorPresets = [
-  "#FFFFFF", "#1a1a1a", "#1e3a5f", "#c9a96e", "#c2b280",
-  "#8B0000", "#2E8B57", "#4169E1", "#FF6347", "#9370DB",
-];
 
 interface Props {
   onClose: () => void;
@@ -26,9 +21,30 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState("Tops");
   const [newColor, setNewColor] = useState("#888888");
+  const [colorName, setColorName] = useState("");
+  const [detectingColor, setDetectingColor] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const detectColor = async (base64Image: string) => {
+    setDetectingColor(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("fashion-detect-color", {
+        body: { image: base64Image },
+      });
+      if (error) throw error;
+      if (data?.color) {
+        setNewColor(data.color);
+        setColorName(data.colorName || "");
+      }
+    } catch (e) {
+      console.error("Color detection failed:", e);
+      // Keep default color silently
+    } finally {
+      setDetectingColor(false);
+    }
+  };
 
   const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -39,7 +55,11 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
     }
     setPhotoFile(file);
     const reader = new FileReader();
-    reader.onloadend = () => setPhotoPreview(reader.result as string);
+    reader.onloadend = () => {
+      const base64 = reader.result as string;
+      setPhotoPreview(base64);
+      detectColor(base64);
+    };
     reader.readAsDataURL(file);
   };
 
@@ -50,7 +70,6 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
     setSaving(true);
     let imageUrl: string | null = null;
 
-    // Upload photo if provided
     if (photoFile) {
       const ext = photoFile.name.split(".").pop() || "jpg";
       const fileName = `${user.id}/${crypto.randomUUID()}.${ext}`;
@@ -140,6 +159,8 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
                   onClick={() => {
                     setPhotoPreview(null);
                     setPhotoFile(null);
+                    setNewColor("#888888");
+                    setColorName("");
                   }}
                   className="absolute top-2 right-2 w-7 h-7 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center"
                 >
@@ -154,6 +175,28 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
               </div>
             )}
           </div>
+
+          {/* Detected Color */}
+          {photoPreview && (
+            <div className="flex items-center gap-2">
+              {detectingColor ? (
+                <div className="flex items-center gap-2 text-xs font-body text-muted-foreground">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Detecting color...
+                </div>
+              ) : (
+                <>
+                  <div
+                    className="w-6 h-6 rounded-full border border-border"
+                    style={{ backgroundColor: newColor }}
+                  />
+                  <span className="text-xs font-body text-muted-foreground">
+                    {colorName || newColor}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Name */}
           <div>
@@ -191,37 +234,9 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
             </div>
           </div>
 
-          {/* Color */}
-          <div>
-            <label className="text-xs font-body font-medium text-muted-foreground mb-1.5 block">
-              Color
-            </label>
-            <div className="flex gap-2 flex-wrap">
-              {colorPresets.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setNewColor(c)}
-                  className={`w-8 h-8 rounded-full border-2 transition-all ${
-                    newColor === c ? "border-primary scale-110" : "border-border"
-                  }`}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
-              <label className="w-8 h-8 rounded-full border-2 border-border overflow-hidden cursor-pointer flex items-center justify-center bg-secondary">
-                <Plus className="w-3.5 h-3.5 text-muted-foreground" />
-                <input
-                  type="color"
-                  value={newColor}
-                  onChange={(e) => setNewColor(e.target.value)}
-                  className="absolute opacity-0 w-0 h-0"
-                />
-              </label>
-            </div>
-          </div>
-
           <button
             onClick={handleAdd}
-            disabled={saving || !newName.trim()}
+            disabled={saving || !newName.trim() || detectingColor}
             className="w-full bg-gold-gradient text-primary-foreground rounded-2xl py-3.5 font-body font-semibold text-sm flex items-center justify-center gap-2 shadow-gold disabled:opacity-60"
           >
             {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : "Add to Wardrobe"}

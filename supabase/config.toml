@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.fashion-outfit-battle]
 verify_jwt = false
+
+[functions.fashion-detect-color]
+verify_jwt = false
