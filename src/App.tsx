@@ -35,6 +35,7 @@ const App = () => (
             <Route path="/wardrobe" element={<Wardrobe />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/favourites" element={<Favourites />} />
+            <Route path="/style-report" element={<StyleReport />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

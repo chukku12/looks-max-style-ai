@@ -1,6 +1,8 @@
-import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3 } from "lucide-react";
 
 const menuItems = [
+  { icon: BarChart3, label: "Weekly Style Report", path: "/style-report" },
   { icon: Crown, label: "Upgrade to Premium", accent: true },
   { icon: Bell, label: "Notifications" },
   { icon: Settings, label: "Preferences" },
