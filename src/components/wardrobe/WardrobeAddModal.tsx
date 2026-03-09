@@ -210,13 +210,19 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
             <label className="text-xs font-body font-medium text-muted-foreground mb-1.5 block">
               Name
             </label>
-            <input
-              type="text"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="e.g. White Crew Tee"
-              className="w-full glass-card rounded-xl px-4 py-3 text-sm font-body text-foreground bg-transparent outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
-            />
+            {detectingColor ? (
+              <div className="w-full glass-card rounded-xl px-4 py-3 animate-pulse">
+                <div className="h-5 bg-muted rounded-md w-3/4" />
+              </div>
+            ) : (
+              <input
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. White Crew Tee"
+                className="w-full glass-card rounded-xl px-4 py-3 text-sm font-body text-foreground bg-transparent outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary"
+              />
+            )}
           </div>
 
           {/* Category */}
@@ -224,18 +230,31 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
             <label className="text-xs font-body font-medium text-muted-foreground mb-1.5 block">
               Category
             </label>
-            <div className="flex gap-2 flex-wrap">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setNewCategory(cat)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-body font-medium transition-all ${
-                    newCategory === cat
-                      ? "bg-gold-gradient text-primary-foreground shadow-gold"
-                      : "bg-secondary text-secondary-foreground"
-                  }`}
-                >
-                  {cat}
+            {detectingColor ? (
+              <div className="flex gap-2 flex-wrap">
+                {categories.map((cat) => (
+                  <div key={cat} className="px-3 py-1.5 rounded-xl animate-pulse">
+                    <div className="h-4 bg-muted rounded-md w-12" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex gap-2 flex-wrap">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setNewCategory(cat)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-body font-medium transition-all ${
+                      newCategory === cat
+                        ? "bg-gold-gradient text-primary-foreground shadow-gold"
+                        : "bg-secondary text-secondary-foreground"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
                 </button>
               ))}
             </div>
