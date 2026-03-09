@@ -29,6 +29,7 @@ const App = () => (
           <Route element={<AppLayout />}>
             <Route path="/analyze" element={<Analyze />} />
             <Route path="/outfits" element={<Outfits />} />
+            <Route path="/outfit-battle" element={<OutfitBattle />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/wardrobe" element={<Wardrobe />} />
             <Route path="/profile" element={<Profile />} />

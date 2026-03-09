@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.fashion-wardrobe-outfit]
 verify_jwt = false
+
+[functions.fashion-outfit-battle]
+verify_jwt = false
