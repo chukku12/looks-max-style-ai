@@ -1,19 +1,40 @@
 import { Palette, CheckCircle, XCircle, Lightbulb, Shirt } from "lucide-react";
 
+type ColorItem = { name: string; hex: string } | string;
+
 interface SkinAnalysisResultProps {
   result: {
     skinUndertone: string;
     undertoneDescription: string;
-    bestColors: string[];
-    avoidColors: string[];
-    bestShirtColors: string[];
-    bestPantsColors: string[];
-    bestAccentColors: string[];
+    bestColors: ColorItem[];
+    avoidColors: ColorItem[];
+    bestShirtColors: ColorItem[];
+    bestPantsColors: ColorItem[];
+    bestAccentColors: ColorItem[];
     seasonalPalette: string;
     outfitCombinations: { top: string; bottom: string; shoes: string }[];
     tips: string[];
   };
 }
+
+const getColorName = (c: ColorItem) => (typeof c === "string" ? c : c.name);
+const getColorHex = (c: ColorItem) => (typeof c === "string" ? null : c.hex);
+
+const ColorSwatch = ({ color }: { color: ColorItem }) => {
+  const hex = getColorHex(color);
+  const name = getColorName(color);
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {hex && (
+        <span
+          className="w-4 h-4 rounded-full border border-border shrink-0"
+          style={{ backgroundColor: hex }}
+        />
+      )}
+      {name}
+    </span>
+  );
+};
 
 const SkinAnalysisResult = ({ result }: SkinAnalysisResultProps) => (
   <div className="space-y-4 animate-fade-up">
@@ -36,9 +57,9 @@ const SkinAnalysisResult = ({ result }: SkinAnalysisResultProps) => (
         <p className="font-body font-semibold text-sm text-foreground">Your Best Colors</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {result.bestColors.map((color) => (
-          <span key={color} className="px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-body font-medium">
-            {color}
+        {result.bestColors.map((color, i) => (
+          <span key={i} className="px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-body font-medium">
+            <ColorSwatch color={color} />
           </span>
         ))}
       </div>
@@ -51,9 +72,9 @@ const SkinAnalysisResult = ({ result }: SkinAnalysisResultProps) => (
         <p className="font-body font-semibold text-sm text-foreground">Colors to Avoid</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {result.avoidColors.map((color) => (
-          <span key={color} className="px-3 py-1.5 rounded-xl bg-destructive/10 text-destructive text-xs font-body font-medium">
-            {color}
+        {result.avoidColors.map((color, i) => (
+          <span key={i} className="px-3 py-1.5 rounded-xl bg-destructive/10 text-destructive text-xs font-body font-medium">
+            <ColorSwatch color={color} />
           </span>
         ))}
       </div>
@@ -69,24 +90,30 @@ const SkinAnalysisResult = ({ result }: SkinAnalysisResultProps) => (
         <div>
           <p className="text-muted-foreground text-xs font-body mb-1.5">Shirts</p>
           <div className="flex flex-wrap gap-1.5">
-            {result.bestShirtColors.map((c) => (
-              <span key={c} className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">{c}</span>
+            {result.bestShirtColors.map((c, i) => (
+              <span key={i} className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">
+                <ColorSwatch color={c} />
+              </span>
             ))}
           </div>
         </div>
         <div>
           <p className="text-muted-foreground text-xs font-body mb-1.5">Pants</p>
           <div className="flex flex-wrap gap-1.5">
-            {result.bestPantsColors.map((c) => (
-              <span key={c} className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">{c}</span>
+            {result.bestPantsColors.map((c, i) => (
+              <span key={i} className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">
+                <ColorSwatch color={c} />
+              </span>
             ))}
           </div>
         </div>
         <div>
           <p className="text-muted-foreground text-xs font-body mb-1.5">Accents</p>
           <div className="flex flex-wrap gap-1.5">
-            {result.bestAccentColors.map((c) => (
-              <span key={c} className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">{c}</span>
+            {result.bestAccentColors.map((c, i) => (
+              <span key={i} className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">
+                <ColorSwatch color={c} />
+              </span>
             ))}
           </div>
         </div>
