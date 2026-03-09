@@ -114,17 +114,19 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-background/60 backdrop-blur-sm" onClick={onClose}>
       <div className="w-full max-w-lg glass-card rounded-t-3xl animate-fade-up border-t border-border/50 max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="font-display text-xl font-bold">Add Item</h2>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
-          >
-            <X className="w-4 h-4 text-foreground" />
-          </button>
+        <div className="p-6 pb-0">
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="font-display text-xl font-bold">Add Item</h2>
+            <button
+              onClick={onClose}
+              className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
+            >
+              <X className="w-4 h-4 text-foreground" />
+            </button>
+          </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="overflow-y-auto flex-1 px-6 space-y-4">
           {/* Photo Upload */}
           <div>
             <label className="text-xs font-body font-medium text-muted-foreground mb-1.5 block">
@@ -233,7 +235,9 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
               ))}
             </div>
           </div>
+        </div>
 
+        <div className="p-6 pt-4">
           <button
             onClick={handleAdd}
             disabled={saving || !newName.trim() || detectingColor}
