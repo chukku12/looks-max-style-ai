@@ -1,12 +1,12 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Scan, Shirt, MessageCircle, LayoutGrid, User } from "lucide-react";
+import { Scan, Shirt, MessageCircle, LayoutGrid, Swords } from "lucide-react";
 
 const tabs = [
   { path: "/analyze", icon: Scan, label: "Analyze" },
   { path: "/outfits", icon: Shirt, label: "Outfits" },
   { path: "/chat", icon: MessageCircle, label: "Chat" },
   { path: "/wardrobe", icon: LayoutGrid, label: "Wardrobe" },
-  { path: "/profile", icon: User, label: "Profile" },
+  { path: "/outfit-battle", icon: Swords, label: "Battle" },
 ];
 
 const BottomNav = () => {
