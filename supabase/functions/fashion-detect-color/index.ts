@@ -32,12 +32,12 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: "You are a color detection assistant. Analyze clothing images and identify the dominant color of the clothing item.",
+            content: "You are a fashion item analysis assistant. Analyze clothing images to identify the dominant color and suggest a concise item name (e.g. 'White Crew Neck Tee', 'Black Slim Jeans', 'Brown Leather Boots'). Also detect the appropriate category.",
           },
           {
             role: "user",
             content: [
-              { type: "text", text: "Identify the dominant color of the clothing item in this image." },
+              { type: "text", text: "Identify the dominant color, suggest a short descriptive name, and detect the category of the clothing item in this image." },
               { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64Data}` } },
             ],
           },
@@ -46,21 +46,23 @@ serve(async (req) => {
           {
             type: "function",
             function: {
-              name: "detect_color",
-              description: "Return the dominant clothing color as a hex value and human-readable name.",
+              name: "detect_clothing_item",
+              description: "Return the dominant clothing color, a suggested item name, and the category.",
               parameters: {
                 type: "object",
                 properties: {
                   color: { type: "string", description: "Hex color code, e.g. #1a1a1a" },
                   colorName: { type: "string", description: "Human-readable color name, e.g. Black" },
+                  itemName: { type: "string", description: "Short descriptive name for the item, e.g. White Crew Neck Tee" },
+                  category: { type: "string", enum: ["Tops", "Bottoms", "Shoes", "Accessories"], description: "Clothing category" },
                 },
-                required: ["color", "colorName"],
+                required: ["color", "colorName", "itemName", "category"],
                 additionalProperties: false,
               },
             },
           },
         ],
-        tool_choice: { type: "function", function: { name: "detect_color" } },
+        tool_choice: { type: "function", function: { name: "detect_clothing_item" } },
       }),
     });
 

@@ -27,7 +27,7 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const detectColor = async (base64Image: string) => {
+  const detectClothingInfo = async (base64Image: string) => {
     setDetectingColor(true);
     try {
       const { data, error } = await supabase.functions.invoke("fashion-detect-color", {
@@ -38,9 +38,14 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
         setNewColor(data.color);
         setColorName(data.colorName || "");
       }
+      if (data?.itemName) {
+        setNewName(data.itemName);
+      }
+      if (data?.category && categories.includes(data.category)) {
+        setNewCategory(data.category);
+      }
     } catch (e) {
-      console.error("Color detection failed:", e);
-      // Keep default color silently
+      console.error("Detection failed:", e);
     } finally {
       setDetectingColor(false);
     }
