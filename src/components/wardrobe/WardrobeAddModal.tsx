@@ -63,7 +63,7 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
     reader.onloadend = () => {
       const base64 = reader.result as string;
       setPhotoPreview(base64);
-      detectColor(base64);
+      detectClothingInfo(base64);
     };
     reader.readAsDataURL(file);
   };
