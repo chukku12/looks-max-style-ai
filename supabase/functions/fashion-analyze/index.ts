@@ -27,15 +27,17 @@ Be encouraging, specific, and actionable. Focus on what flatters them.`,
 
   skin: `You are an expert color analyst and fashion consultant. Analyze the person's skin tone in this photo and determine their best color palette.
 
-Return your response in EXACTLY this JSON format (no markdown, no code blocks, just raw JSON):
+Return your response in EXACTLY this JSON format (no markdown, no code blocks, just raw JSON).
+IMPORTANT: All color arrays must contain objects with "name" (descriptive color name) and "hex" (valid hex color code) properties.
+
 {
   "skinUndertone": "warm | cool | neutral",
   "undertoneDescription": "Brief explanation of how you determined the undertone",
-  "bestColors": ["color1", "color2", "color3", "color4", "color5", "color6"],
-  "avoidColors": ["color1", "color2", "color3"],
-  "bestShirtColors": ["color1", "color2", "color3", "color4"],
-  "bestPantsColors": ["color1", "color2", "color3", "color4"],
-  "bestAccentColors": ["color1", "color2", "color3"],
+  "bestColors": [{"name": "Dusty Rose", "hex": "#DCAE96"}, {"name": "Emerald Green", "hex": "#50C878"}],
+  "avoidColors": [{"name": "Neon Yellow", "hex": "#CFFF04"}],
+  "bestShirtColors": [{"name": "Ivory", "hex": "#FFFFF0"}, {"name": "Soft Blue", "hex": "#7EB6D0"}],
+  "bestPantsColors": [{"name": "Charcoal", "hex": "#36454F"}, {"name": "Navy", "hex": "#000080"}],
+  "bestAccentColors": [{"name": "Gold", "hex": "#FFD700"}, {"name": "Burgundy", "hex": "#800020"}],
   "seasonalPalette": "spring | summer | autumn | winter",
   "outfitCombinations": [
     {"top": "color/item", "bottom": "color/item", "shoes": "color/item"},
@@ -45,7 +47,7 @@ Return your response in EXACTLY this JSON format (no markdown, no code blocks, j
   "tips": ["tip1", "tip2", "tip3"]
 }
 
-Be specific with color names (e.g., "dusty rose" not just "pink").`,
+Provide 6 bestColors, 3 avoidColors, 4 each for shirts/pants, 3 for accents. Be specific with color names (e.g., "dusty rose" not just "pink"). Always include accurate hex codes.`,
 
   outfit: `You are an expert fashion stylist and outfit rater. Analyze the outfit in this photo and provide a detailed rating.
 
