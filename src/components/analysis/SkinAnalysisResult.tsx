@@ -1,6 +1,16 @@
-import { Palette, CheckCircle, XCircle, Lightbulb, Shirt } from "lucide-react";
+import { useState } from "react";
+import { Palette, CheckCircle, XCircle, Lightbulb, Shirt, ImageIcon, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+
+const VISUALIZE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fashion-visualize-combo`;
 
 type ColorItem = { name: string; hex: string } | string;
+
+interface OutfitCombo {
+  top: string;
+  bottom: string;
+  shoes: string;
+}
 
 interface SkinAnalysisResultProps {
   result: {
@@ -12,7 +22,7 @@ interface SkinAnalysisResultProps {
     bestPantsColors: ColorItem[];
     bestAccentColors: ColorItem[];
     seasonalPalette: string;
-    outfitCombinations: { top: string; bottom: string; shoes: string }[];
+    outfitCombinations: OutfitCombo[];
     tips: string[];
   };
 }
@@ -33,6 +43,107 @@ const ColorSwatch = ({ color }: { color: ColorItem }) => {
       )}
       {name}
     </span>
+  );
+};
+
+const OutfitComboCard = ({
+  combo,
+  index,
+  skinUndertone,
+  seasonalPalette,
+}: {
+  combo: OutfitCombo;
+  index: number;
+  skinUndertone: string;
+  seasonalPalette: string;
+}) => {
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const handleVisualize = async () => {
+    setIsGenerating(true);
+    try {
+      const resp = await fetch(VISUALIZE_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({
+          top: combo.top,
+          bottom: combo.bottom,
+          shoes: combo.shoes,
+          skinUndertone,
+          seasonalPalette,
+        }),
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json();
+        if (resp.status === 429) {
+          toast.error("Too many requests — please wait a moment.");
+        } else if (resp.status === 402) {
+          toast.error("AI usage limit reached. Please add credits.");
+        } else {
+          toast.error(err.error || "Failed to generate image.");
+        }
+        return;
+      }
+
+      const data = await resp.json();
+      if (data.image_url) {
+        setImageUrl(data.image_url);
+      }
+    } catch {
+      toast.error("Something went wrong. Please try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <div className="rounded-xl bg-secondary/50 p-3 space-y-3">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-primary font-body font-bold text-xs">{index + 1}.</span>
+        <span className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">
+          {combo.top}
+        </span>
+        <span className="text-muted-foreground text-xs">+</span>
+        <span className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">
+          {combo.bottom}
+        </span>
+        <span className="text-muted-foreground text-xs">+</span>
+        <span className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">
+          {combo.shoes}
+        </span>
+      </div>
+
+      {imageUrl ? (
+        <img
+          src={imageUrl}
+          alt={`Outfit ${index + 1}: ${combo.top}, ${combo.bottom}, ${combo.shoes}`}
+          className="w-full rounded-xl object-cover max-h-64"
+        />
+      ) : (
+        <button
+          onClick={handleVisualize}
+          disabled={isGenerating}
+          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-primary/20 text-primary text-xs font-body font-medium hover:bg-primary/5 transition-colors disabled:opacity-50"
+        >
+          {isGenerating ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              Generating...
+            </>
+          ) : (
+            <>
+              <ImageIcon className="w-3.5 h-3.5" />
+              Visualize This Outfit
+            </>
+          )}
+        </button>
+      )}
+    </div>
   );
 };
 
@@ -120,7 +231,7 @@ const SkinAnalysisResult = ({ result }: SkinAnalysisResultProps) => (
       </div>
     </div>
 
-    {/* Outfit Combos */}
+    {/* Outfit Combos - now with visualize */}
     <div className="glass-card rounded-2xl p-5">
       <div className="flex items-center gap-2 mb-3">
         <Shirt className="w-4 h-4 text-primary" />
@@ -128,14 +239,13 @@ const SkinAnalysisResult = ({ result }: SkinAnalysisResultProps) => (
       </div>
       <div className="space-y-3">
         {result.outfitCombinations.map((combo, i) => (
-          <div key={i} className="flex items-center gap-2 flex-wrap">
-            <span className="text-primary font-body font-bold text-xs">{i + 1}.</span>
-            <span className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">{combo.top}</span>
-            <span className="text-muted-foreground text-xs">+</span>
-            <span className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">{combo.bottom}</span>
-            <span className="text-muted-foreground text-xs">+</span>
-            <span className="px-2.5 py-1 rounded-lg bg-secondary text-secondary-foreground text-xs font-body">{combo.shoes}</span>
-          </div>
+          <OutfitComboCard
+            key={i}
+            combo={combo}
+            index={i}
+            skinUndertone={result.skinUndertone}
+            seasonalPalette={result.seasonalPalette}
+          />
         ))}
       </div>
     </div>
