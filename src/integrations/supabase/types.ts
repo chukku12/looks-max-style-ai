@@ -62,6 +62,30 @@ export type Database = {
         }
         Relationships: []
       }
+      style_reports: {
+        Row: {
+          created_at: string
+          id: string
+          report_data: Json
+          user_id: string
+          week_start: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          report_data: Json
+          user_id: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          report_data?: Json
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
       wardrobe_items: {
         Row: {
           category: string
