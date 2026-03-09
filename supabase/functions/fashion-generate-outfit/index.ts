@@ -75,8 +75,11 @@ serve(async (req) => {
     const analyzeData = await analyzeResponse.json();
     const description = analyzeData.choices?.[0]?.message?.content || "";
 
-    // Step 2: Generate outfit image using image model
-    const imagePrompt = `Generate a fashion outfit flatlay image for a ${occasion} occasion. Based on this person's analysis: ${description}. Show the complete outfit laid out beautifully on a clean background - include top, bottom, shoes, and accessories. Professional fashion photography style, high quality, well-lit.`;
+    // Step 2: Generate outfit ON the person using image editing
+    const imagePrompt = `Edit this person's photo to show them wearing a perfect ${occasion} outfit. Based on this analysis: ${description}. 
+Change ONLY their clothing to match the suggested outfit. Keep the person's face, body, skin tone, pose, and background exactly the same. 
+The outfit should look photorealistic and natural, as if they are actually wearing it. 
+Make sure the clothing fits their body properly and looks like a real photograph.`;
 
     const imageResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -86,7 +89,13 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         model: "google/gemini-2.5-flash-image",
-        messages: [{ role: "user", content: imagePrompt }],
+        messages: [{
+          role: "user",
+          content: [
+            { type: "text", text: imagePrompt },
+            { type: "image_url", image_url: { url: image } },
+          ],
+        }],
         modalities: ["image", "text"],
       }),
     });
