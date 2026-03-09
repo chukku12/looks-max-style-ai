@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import Analyze from "./pages/Analyze";
 import Outfits from "./pages/Outfits";
+import OutfitBattle from "./pages/OutfitBattle";
 import Chat from "./pages/Chat";
 import Wardrobe from "./pages/Wardrobe";
 import Profile from "./pages/Profile";
