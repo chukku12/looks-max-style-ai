@@ -126,7 +126,7 @@ const Analyze = () => {
         )}
 
         {resultType === "body" && <BodyAnalysisResult result={result} />}
-        {resultType === "skin" && <SkinAnalysisResult result={result} />}
+        {resultType === "skin" && <SkinAnalysisResult result={result} originalImage={imagePreview || undefined} />}
         {resultType === "outfit" && <OutfitRatingResult result={result} />}
         {resultType === "face" && <FaceAnalysisResult result={result} originalImage={imagePreview || undefined} />}
       </div>
