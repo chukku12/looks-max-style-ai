@@ -45,7 +45,23 @@ serve(async (req) => {
             content: [
               {
                 type: "text",
-                text: `Analyze this person's photo. Describe their body type, skin tone, hair color, and current style. Then suggest a perfect ${occasion} outfit that would look amazing on them. Be very specific about colors, fabrics, and styles that complement their features. Keep it to 2-3 sentences for the description and 2-3 sentences for the outfit suggestion.`,
+                text: `You are an expert fashion stylist. Carefully analyze this person's photo and determine:
+1. Their approximate age range (teen, 20s, 30s, 40s, 50s+)
+2. Their body type (slim, athletic, average, curvy, plus-size) and proportions (shoulder width, waist, height)
+3. Their skin tone and undertone (warm, cool, neutral)
+4. Their hair color and style
+5. Their current personal style vibe (casual, streetwear, classic, trendy, minimalist, etc.)
+
+Based on ALL of the above, suggest a perfect ${occasion} outfit that:
+- Is age-appropriate and matches their lifestyle
+- Flatters their specific body type and proportions
+- Complements their skin tone with the right colors
+- Fits their existing style while elevating it
+- Includes specific garment types, colors, fabrics, and brands/styles
+
+Be very specific. For example: "A fitted navy blazer in cotton-blend fabric over a cream crew-neck tee, paired with slim-fit dark wash jeans and white leather sneakers" rather than vague suggestions.
+
+Keep it to 2-3 sentences for body/style description and 3-4 sentences for the detailed outfit suggestion.`,
               },
               {
                 type: "image_url",
