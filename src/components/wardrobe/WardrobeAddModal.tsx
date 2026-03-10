@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { X, Loader2, Camera, Image as ImageIcon } from "lucide-react";
+import { X, Loader2, Camera, Image as ImageIcon, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -141,20 +141,42 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
               ref={fileInputRef}
               type="file"
               accept="image/*"
-              capture="environment"
               onChange={handlePhotoSelect}
               className="hidden"
             />
             {!photoPreview ? (
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full rounded-xl border-2 border-dashed border-border p-6 flex flex-col items-center gap-2 hover:border-primary/50 transition-colors"
-              >
+              <div className="w-full rounded-xl border-2 border-dashed border-border p-6 flex flex-col items-center gap-2">
                 <Camera className="w-8 h-8 text-muted-foreground" />
                 <p className="text-xs font-body text-muted-foreground">
-                  Tap to take a photo or choose from gallery
+                  Take a photo or choose from gallery
                 </p>
-              </button>
+                <div className="flex gap-2 mt-2">
+                  <button
+                    onClick={() => {
+                      if (fileInputRef.current) {
+                        fileInputRef.current.setAttribute("capture", "environment");
+                        fileInputRef.current.click();
+                      }
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-body font-medium"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    Camera
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (fileInputRef.current) {
+                        fileInputRef.current.removeAttribute("capture");
+                        fileInputRef.current.click();
+                      }
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-body font-medium"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Gallery
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className="relative rounded-xl overflow-hidden">
                 <img

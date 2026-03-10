@@ -45,7 +45,23 @@ serve(async (req) => {
             content: [
               {
                 type: "text",
-                text: `Analyze this person's photo. Describe their body type, skin tone, hair color, and current style. Then suggest a perfect ${occasion} outfit that would look amazing on them. Be very specific about colors, fabrics, and styles that complement their features. Keep it to 2-3 sentences for the description and 2-3 sentences for the outfit suggestion.`,
+                text: `You are an expert fashion stylist. Carefully analyze this person's photo and determine:
+1. Their approximate age range (teen, 20s, 30s, 40s, 50s+)
+2. Their body type (slim, athletic, average, curvy, plus-size) and proportions (shoulder width, waist, height)
+3. Their skin tone and undertone (warm, cool, neutral)
+4. Their hair color and style
+5. Their current personal style vibe (casual, streetwear, classic, trendy, minimalist, etc.)
+
+Based on ALL of the above, suggest a perfect ${occasion} outfit that:
+- Is age-appropriate and matches their lifestyle
+- Flatters their specific body type and proportions
+- Complements their skin tone with the right colors
+- Fits their existing style while elevating it
+- Includes specific garment types, colors, fabrics, and brands/styles
+
+Be very specific. For example: "A fitted navy blazer in cotton-blend fabric over a cream crew-neck tee, paired with slim-fit dark wash jeans and white leather sneakers" rather than vague suggestions.
+
+Keep it to 2-3 sentences for body/style description and 3-4 sentences for the detailed outfit suggestion.`,
               },
               {
                 type: "image_url",
@@ -76,10 +92,12 @@ serve(async (req) => {
     const description = analyzeData.choices?.[0]?.message?.content || "";
 
     // Step 2: Generate outfit ON the person using image editing
-    const imagePrompt = `Edit this person's photo to show them wearing a perfect ${occasion} outfit. Based on this analysis: ${description}. 
-Change ONLY their clothing to match the suggested outfit. Keep the person's face, body, skin tone, pose, and background exactly the same. 
-The outfit should look photorealistic and natural, as if they are actually wearing it. 
-Make sure the clothing fits their body properly and looks like a real photograph.`;
+    const imagePrompt = `Edit this person's photo to show them wearing the exact outfit described below. 
+Based on this personalized analysis: ${description}. 
+Change ONLY their clothing to match the suggested outfit perfectly. Keep the person's face, body shape, skin tone, pose, and background exactly the same. 
+The outfit must fit their specific body type naturally — proper proportions for their frame, correct draping for their build. 
+The clothing should look photorealistic, as if they are actually wearing it in a real photograph.
+Make sure colors complement their skin tone as described in the analysis.`;
 
     const imageResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
