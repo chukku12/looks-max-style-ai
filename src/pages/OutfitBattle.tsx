@@ -96,22 +96,44 @@ const OutfitBattle = () => {
         ref={fileRef}
         type="file"
         accept="image/*"
-        capture="environment"
         onChange={(e) =>
           handleFile(e, label === "A" ? setImageA : setImageB)
         }
         className="hidden"
       />
       {!image ? (
-        <button
-          onClick={() => fileRef.current?.click()}
-          className="w-full aspect-[3/4] rounded-2xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-2 hover:border-primary/50 transition-colors"
-        >
+        <div className="w-full aspect-[3/4] rounded-2xl border-2 border-dashed border-border flex flex-col items-center justify-center gap-2">
           <Camera className="w-8 h-8 text-muted-foreground" />
           <p className="text-xs font-body text-muted-foreground">
             Outfit {label}
           </p>
-        </button>
+          <div className="flex gap-2 mt-1">
+            <button
+              onClick={() => {
+                if (fileRef.current) {
+                  fileRef.current.setAttribute("capture", "environment");
+                  fileRef.current.click();
+                }
+              }}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-body font-medium"
+            >
+              <Camera className="w-3 h-3" />
+              Camera
+            </button>
+            <button
+              onClick={() => {
+                if (fileRef.current) {
+                  fileRef.current.removeAttribute("capture");
+                  fileRef.current.click();
+                }
+              }}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-body font-medium"
+            >
+              <Upload className="w-3 h-3" />
+              Gallery
+            </button>
+          </div>
+        </div>
       ) : (
         <div
           className={`relative rounded-2xl overflow-hidden transition-all ${

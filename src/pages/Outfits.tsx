@@ -159,26 +159,48 @@ const Outfits = () => {
         ref={fileInputRef}
         type="file"
         accept="image/*"
-        capture="environment"
         onChange={handleFileSelect}
         className="hidden"
       />
 
       {!uploadedImage ? (
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          className="w-full glass-card rounded-2xl p-8 flex flex-col items-center gap-3 mb-6 border-dashed border-2 border-border hover:border-primary/50 transition-colors"
-        >
+        <div className="w-full glass-card rounded-2xl p-8 flex flex-col items-center gap-3 mb-6 border-dashed border-2 border-border">
           <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
             <Camera className="w-8 h-8 text-primary" />
           </div>
           <div className="text-center">
             <p className="font-body font-semibold text-sm text-foreground">Upload Your Photo</p>
             <p className="text-muted-foreground text-xs font-body mt-1">
-              Tap to take a photo or choose from gallery
+              Take a photo or choose from gallery
             </p>
           </div>
-        </button>
+          <div className="flex items-center gap-3 mt-2">
+            <button
+              onClick={() => {
+                if (fileInputRef.current) {
+                  fileInputRef.current.setAttribute("capture", "environment");
+                  fileInputRef.current.click();
+                }
+              }}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-secondary text-secondary-foreground text-sm font-body font-medium hover:bg-surface-hover transition-colors"
+            >
+              <Camera className="w-4 h-4" />
+              Camera
+            </button>
+            <button
+              onClick={() => {
+                if (fileInputRef.current) {
+                  fileInputRef.current.removeAttribute("capture");
+                  fileInputRef.current.click();
+                }
+              }}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-secondary text-secondary-foreground text-sm font-body font-medium hover:bg-surface-hover transition-colors"
+            >
+              <Upload className="w-4 h-4" />
+              Gallery
+            </button>
+          </div>
+        </div>
       ) : (
         <div className="relative mb-6">
           <div className="glass-card rounded-2xl overflow-hidden">
