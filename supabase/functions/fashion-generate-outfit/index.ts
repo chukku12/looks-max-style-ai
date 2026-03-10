@@ -92,10 +92,12 @@ Keep it to 2-3 sentences for body/style description and 3-4 sentences for the de
     const description = analyzeData.choices?.[0]?.message?.content || "";
 
     // Step 2: Generate outfit ON the person using image editing
-    const imagePrompt = `Edit this person's photo to show them wearing a perfect ${occasion} outfit. Based on this analysis: ${description}. 
-Change ONLY their clothing to match the suggested outfit. Keep the person's face, body, skin tone, pose, and background exactly the same. 
-The outfit should look photorealistic and natural, as if they are actually wearing it. 
-Make sure the clothing fits their body properly and looks like a real photograph.`;
+    const imagePrompt = `Edit this person's photo to show them wearing the exact outfit described below. 
+Based on this personalized analysis: ${description}. 
+Change ONLY their clothing to match the suggested outfit perfectly. Keep the person's face, body shape, skin tone, pose, and background exactly the same. 
+The outfit must fit their specific body type naturally — proper proportions for their frame, correct draping for their build. 
+The clothing should look photorealistic, as if they are actually wearing it in a real photograph.
+Make sure colors complement their skin tone as described in the analysis.`;
 
     const imageResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
