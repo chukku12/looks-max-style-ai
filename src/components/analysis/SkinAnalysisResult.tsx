@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Palette, CheckCircle, XCircle, Lightbulb, Shirt, ImageIcon, Loader2 } from "lucide-react";
+import { Palette, CheckCircle, XCircle, Lightbulb, Shirt, ImageIcon, Loader2, User, Download } from "lucide-react";
 import { toast } from "sonner";
 
 const VISUALIZE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fashion-visualize-combo`;
+const TRYON_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fashion-outfit-tryon`;
 
 type ColorItem = { name: string; hex: string } | string;
 
@@ -25,6 +26,7 @@ interface SkinAnalysisResultProps {
     outfitCombinations: OutfitCombo[];
     tips: string[];
   };
+  originalImage?: string;
 }
 
 const getColorName = (c: ColorItem) => (typeof c === "string" ? c : c.name);
@@ -51,17 +53,21 @@ const OutfitComboCard = ({
   index,
   skinUndertone,
   seasonalPalette,
+  originalImage,
 }: {
   combo: OutfitCombo;
   index: number;
   skinUndertone: string;
   seasonalPalette: string;
+  originalImage?: string;
 }) => {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [visualizeUrl, setVisualizeUrl] = useState<string | null>(null);
+  const [tryonUrl, setTryonUrl] = useState<string | null>(null);
+  const [isVisualizing, setIsVisualizing] = useState(false);
+  const [isTryingOn, setIsTryingOn] = useState(false);
 
   const handleVisualize = async () => {
-    setIsGenerating(true);
+    setIsVisualizing(true);
     try {
       const resp = await fetch(VISUALIZE_URL, {
         method: "POST",
@@ -80,25 +86,66 @@ const OutfitComboCard = ({
 
       if (!resp.ok) {
         const err = await resp.json();
-        if (resp.status === 429) {
-          toast.error("Too many requests — please wait a moment.");
-        } else if (resp.status === 402) {
-          toast.error("AI usage limit reached. Please add credits.");
-        } else {
-          toast.error(err.error || "Failed to generate image.");
-        }
+        toast.error(err.error || "Failed to generate image.");
         return;
       }
 
       const data = await resp.json();
       if (data.image_url) {
-        setImageUrl(data.image_url);
+        setVisualizeUrl(data.image_url);
       }
     } catch {
       toast.error("Something went wrong. Please try again.");
     } finally {
-      setIsGenerating(false);
+      setIsVisualizing(false);
     }
+  };
+
+  const handleTryOn = async () => {
+    if (!originalImage) {
+      toast.error("Original photo not available for try-on.");
+      return;
+    }
+    setIsTryingOn(true);
+    try {
+      const resp = await fetch(TRYON_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({
+          image: originalImage,
+          top: combo.top,
+          bottom: combo.bottom,
+          shoes: combo.shoes,
+          skinUndertone,
+          seasonalPalette,
+        }),
+      });
+
+      if (!resp.ok) {
+        const err = await resp.json();
+        toast.error(err.error || "Failed to generate try-on.");
+        return;
+      }
+
+      const data = await resp.json();
+      if (data.image) {
+        setTryonUrl(data.image);
+      }
+    } catch {
+      toast.error("Something went wrong. Please try again.");
+    } finally {
+      setIsTryingOn(false);
+    }
+  };
+
+  const handleDownload = (url: string, label: string) => {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `outfit-${label}-${index + 1}.png`;
+    link.click();
   };
 
   return (
@@ -118,36 +165,90 @@ const OutfitComboCard = ({
         </span>
       </div>
 
-      {imageUrl ? (
-        <img
-          src={imageUrl}
-          alt={`Outfit ${index + 1}: ${combo.top}, ${combo.bottom}, ${combo.shoes}`}
-          className="w-full rounded-xl object-cover max-h-64"
-        />
-      ) : (
-        <button
-          onClick={handleVisualize}
-          disabled={isGenerating}
-          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-primary/20 text-primary text-xs font-body font-medium hover:bg-primary/5 transition-colors disabled:opacity-50"
-        >
-          {isGenerating ? (
-            <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              Generating...
-            </>
-          ) : (
-            <>
-              <ImageIcon className="w-3.5 h-3.5" />
-              Visualize This Outfit
-            </>
-          )}
-        </button>
+      {/* Visualized outfit image */}
+      {visualizeUrl && (
+        <div className="relative">
+          <img
+            src={visualizeUrl}
+            alt={`Outfit ${index + 1}: ${combo.top}, ${combo.bottom}, ${combo.shoes}`}
+            className="w-full rounded-xl object-cover max-h-64"
+          />
+          <button
+            onClick={() => handleDownload(visualizeUrl, "visualize")}
+            className="absolute top-2 right-2 p-1.5 rounded-lg bg-background/80 text-foreground hover:bg-background transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
+
+      {/* Try-on result image */}
+      {tryonUrl && (
+        <div className="relative">
+          <img
+            src={tryonUrl}
+            alt={`Try-on ${index + 1}`}
+            className="w-full rounded-xl object-cover max-h-72"
+          />
+          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-primary/90 text-primary-foreground text-[10px] font-body font-semibold">
+            Virtual Try-On
+          </span>
+          <button
+            onClick={() => handleDownload(tryonUrl, "tryon")}
+            className="absolute top-2 right-2 p-1.5 rounded-lg bg-background/80 text-foreground hover:bg-background transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Action buttons */}
+      <div className="flex gap-2">
+        {!visualizeUrl && (
+          <button
+            onClick={handleVisualize}
+            disabled={isVisualizing}
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border border-primary/20 text-primary text-xs font-body font-medium hover:bg-primary/5 transition-colors disabled:opacity-50"
+          >
+            {isVisualizing ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Generating...
+              </>
+            ) : (
+              <>
+                <ImageIcon className="w-3.5 h-3.5" />
+                Visualize
+              </>
+            )}
+          </button>
+        )}
+
+        {originalImage && !tryonUrl && (
+          <button
+            onClick={handleTryOn}
+            disabled={isTryingOn}
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary/10 text-primary text-xs font-body font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
+          >
+            {isTryingOn ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Trying on...
+              </>
+            ) : (
+              <>
+                <User className="w-3.5 h-3.5" />
+                Try This Outfit
+              </>
+            )}
+          </button>
+        )}
+      </div>
     </div>
   );
 };
 
-const SkinAnalysisResult = ({ result }: SkinAnalysisResultProps) => (
+const SkinAnalysisResult = ({ result, originalImage }: SkinAnalysisResultProps) => (
   <div className="space-y-4 animate-fade-up">
     {/* Undertone */}
     <div className="glass-card rounded-2xl p-5">
@@ -231,7 +332,7 @@ const SkinAnalysisResult = ({ result }: SkinAnalysisResultProps) => (
       </div>
     </div>
 
-    {/* Outfit Combos - now with visualize */}
+    {/* Outfit Combos */}
     <div className="glass-card rounded-2xl p-5">
       <div className="flex items-center gap-2 mb-3">
         <Shirt className="w-4 h-4 text-primary" />
@@ -245,6 +346,7 @@ const SkinAnalysisResult = ({ result }: SkinAnalysisResultProps) => (
             index={i}
             skinUndertone={result.skinUndertone}
             seasonalPalette={result.seasonalPalette}
+            originalImage={originalImage}
           />
         ))}
       </div>
