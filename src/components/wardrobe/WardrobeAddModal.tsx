@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { X, Loader2, Camera, Image as ImageIcon } from "lucide-react";
+import { X, Loader2, Camera, Image as ImageIcon, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
