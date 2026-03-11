@@ -61,7 +61,8 @@ const Auth = () => {
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-5">
       <div className="w-full max-w-sm">
         <h1 className="font-display text-3xl font-bold text-center mb-2">
-          {isLogin ? "Welcome" : "Join"} <span className="text-gold-gradient">Back</span>
+          {mode === "forgot" ? "Reset" : mode === "login" ? "Welcome" : "Join"}{" "}
+          <span className="text-gold-gradient">{mode === "forgot" ? "Password" : "Back"}</span>
         </h1>
         <p className="text-muted-foreground text-sm text-center font-body mb-8">
           {isLogin ? "Sign in to access your outfits" : "Create your style profile"}
