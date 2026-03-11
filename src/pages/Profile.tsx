@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 const menuItems = [
   { icon: BarChart3, label: "Weekly Style Report", path: "/style-report" },
@@ -18,6 +19,16 @@ const stats = [
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { user, signOut } = useAuth();
+
+  const displayName = user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Style Explorer";
+  const email = user?.email || "";
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/auth");
+  };
+
   return (
     <div className="px-5 pt-14">
       {/* Avatar */}
@@ -26,9 +37,9 @@ const Profile = () => {
           <span className="text-3xl">👤</span>
         </div>
         <h2 className="font-display text-xl font-bold text-foreground">
-          Style Explorer
+          {displayName}
         </h2>
-        <p className="text-muted-foreground text-sm font-body">Free Plan</p>
+        <p className="text-muted-foreground text-sm font-body">{email}</p>
       </div>
 
       {/* Stats */}
@@ -88,7 +99,10 @@ const Profile = () => {
           </button>
         ))}
 
-        <button className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-secondary transition-colors text-left mt-4">
+        <button
+          onClick={handleLogout}
+          className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl hover:bg-secondary transition-colors text-left mt-4"
+        >
           <LogOut className="w-5 h-5 text-destructive" />
           <span className="text-sm font-body font-medium text-destructive">
             Log Out
