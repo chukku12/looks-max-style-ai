@@ -127,7 +127,7 @@ const Auth = () => {
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
               <>
-                {isLogin ? "Sign In" : "Create Account"}
+                {mode === "forgot" ? "Send Reset Link" : mode === "login" ? "Sign In" : "Create Account"}
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
