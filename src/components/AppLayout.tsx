@@ -1,9 +1,23 @@
-import { Outlet, useNavigate } from "react-router-dom";
-import { User } from "lucide-react";
+import { Outlet, useNavigate, Navigate } from "react-router-dom";
+import { User, Loader2 } from "lucide-react";
 import BottomNav from "./BottomNav";
+import { useAuth } from "@/hooks/useAuth";
 
 const AppLayout = () => {
   const navigate = useNavigate();
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
 
   return (
     <div className="min-h-screen bg-background max-w-lg mx-auto relative">

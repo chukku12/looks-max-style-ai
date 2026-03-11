@@ -42,13 +42,13 @@ const Welcome = () => {
         {/* CTA */}
         <div className="py-10 space-y-3 animate-fade-up" style={{ animationDelay: "0.2s" }}>
           <button
-            onClick={() => navigate("/analyze")}
+            onClick={() => navigate("/auth")}
             className="w-full py-4 rounded-2xl bg-gold-gradient text-primary-foreground font-body font-semibold text-base shadow-gold transition-all duration-300 hover:opacity-90 active:scale-[0.98]"
           >
             Get Started
           </button>
           <button
-            onClick={() => navigate("/analyze")}
+            onClick={() => navigate("/auth")}
             className="w-full py-4 rounded-2xl border border-border text-foreground font-body font-medium text-sm transition-all hover:bg-secondary"
           >
             I already have an account
