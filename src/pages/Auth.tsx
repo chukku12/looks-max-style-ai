@@ -135,13 +135,21 @@ const Auth = () => {
         </form>
 
         <p className="text-center text-sm text-muted-foreground font-body mt-6">
-          {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
-          <button
-            onClick={() => setIsLogin(!isLogin)}
-            className="text-primary font-semibold"
-          >
-            {isLogin ? "Sign Up" : "Sign In"}
-          </button>
+          {mode === "forgot" ? (
+            <button onClick={() => setMode("login")} className="text-primary font-semibold">
+              Back to Sign In
+            </button>
+          ) : (
+            <>
+              {mode === "login" ? "Don't have an account?" : "Already have an account?"}{" "}
+              <button
+                onClick={() => setMode(mode === "login" ? "signup" : "login")}
+                className="text-primary font-semibold"
+              >
+                {mode === "login" ? "Sign Up" : "Sign In"}
+              </button>
+            </>
+          )}
         </p>
       </div>
     </div>
