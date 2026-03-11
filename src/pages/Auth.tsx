@@ -65,7 +65,7 @@ const Auth = () => {
           <span className="text-gold-gradient">{mode === "forgot" ? "Password" : "Back"}</span>
         </h1>
         <p className="text-muted-foreground text-sm text-center font-body mb-8">
-          {isLogin ? "Sign in to access your outfits" : "Create your style profile"}
+          {mode === "forgot" ? "Enter your email to receive a reset link" : mode === "login" ? "Sign in to access your outfits" : "Create your style profile"}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
