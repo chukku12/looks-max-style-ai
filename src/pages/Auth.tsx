@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Mail, Lock, User, ArrowRight, Loader2 } from "lucide-react";
 
 const Auth = () => {
-  const [isLogin, setIsLogin] = useState(true);
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -27,7 +27,14 @@ const Auth = () => {
     setLoading(true);
 
     try {
-      if (isLogin) {
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        toast.success("Password reset link sent! Check your email.");
+        setMode("login");
+      } else if (mode === "login") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success("Welcome back!");
@@ -54,14 +61,15 @@ const Auth = () => {
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-5">
       <div className="w-full max-w-sm">
         <h1 className="font-display text-3xl font-bold text-center mb-2">
-          {isLogin ? "Welcome" : "Join"} <span className="text-gold-gradient">Back</span>
+          {mode === "forgot" ? "Reset" : mode === "login" ? "Welcome" : "Join"}{" "}
+          <span className="text-gold-gradient">{mode === "forgot" ? "Password" : "Back"}</span>
         </h1>
         <p className="text-muted-foreground text-sm text-center font-body mb-8">
-          {isLogin ? "Sign in to access your outfits" : "Create your style profile"}
+          {mode === "forgot" ? "Enter your email to receive a reset link" : mode === "login" ? "Sign in to access your outfits" : "Create your style profile"}
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {!isLogin && (
+          {mode === "signup" && (
             <div className="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
               <User className="w-5 h-5 text-muted-foreground" />
               <input
@@ -85,18 +93,30 @@ const Auth = () => {
               required
             />
           </div>
-          <div className="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
-            <Lock className="w-5 h-5 text-muted-foreground" />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="flex-1 bg-transparent text-sm font-body text-foreground outline-none placeholder:text-muted-foreground"
-              required
-              minLength={6}
-            />
-          </div>
+          {mode !== "forgot" && (
+            <div className="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
+              <Lock className="w-5 h-5 text-muted-foreground" />
+              <input
+                type="password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="flex-1 bg-transparent text-sm font-body text-foreground outline-none placeholder:text-muted-foreground"
+                required
+                minLength={6}
+              />
+            </div>
+          )}
+
+          {mode === "login" && (
+            <button
+              type="button"
+              onClick={() => setMode("forgot")}
+              className="text-xs text-primary font-body font-medium ml-1"
+            >
+              Forgot password?
+            </button>
+          )}
 
           <button
             type="submit"
@@ -107,7 +127,7 @@ const Auth = () => {
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
               <>
-                {isLogin ? "Sign In" : "Create Account"}
+                {mode === "forgot" ? "Send Reset Link" : mode === "login" ? "Sign In" : "Create Account"}
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
@@ -115,13 +135,21 @@ const Auth = () => {
         </form>
 
         <p className="text-center text-sm text-muted-foreground font-body mt-6">
-          {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
-          <button
-            onClick={() => setIsLogin(!isLogin)}
-            className="text-primary font-semibold"
-          >
-            {isLogin ? "Sign Up" : "Sign In"}
-          </button>
+          {mode === "forgot" ? (
+            <button onClick={() => setMode("login")} className="text-primary font-semibold">
+              Back to Sign In
+            </button>
+          ) : (
+            <>
+              {mode === "login" ? "Don't have an account?" : "Already have an account?"}{" "}
+              <button
+                onClick={() => setMode(mode === "login" ? "signup" : "login")}
+                className="text-primary font-semibold"
+              >
+                {mode === "login" ? "Sign Up" : "Sign In"}
+              </button>
+            </>
+          )}
         </p>
       </div>
     </div>
