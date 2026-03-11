@@ -93,29 +93,30 @@ const Auth = () => {
               required
             />
           </div>
-          <div className="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
-            <Mail className="w-5 h-5 text-muted-foreground" />
-            <input
-              type="email"
-              placeholder="Email address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="flex-1 bg-transparent text-sm font-body text-foreground outline-none placeholder:text-muted-foreground"
-              required
-            />
-          </div>
-          <div className="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
-            <Lock className="w-5 h-5 text-muted-foreground" />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="flex-1 bg-transparent text-sm font-body text-foreground outline-none placeholder:text-muted-foreground"
-              required
-              minLength={6}
-            />
-          </div>
+          {mode !== "forgot" && (
+            <div className="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
+              <Lock className="w-5 h-5 text-muted-foreground" />
+              <input
+                type="password"
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="flex-1 bg-transparent text-sm font-body text-foreground outline-none placeholder:text-muted-foreground"
+                required
+                minLength={6}
+              />
+            </div>
+          )}
+
+          {mode === "login" && (
+            <button
+              type="button"
+              onClick={() => setMode("forgot")}
+              className="text-xs text-primary font-body font-medium ml-1"
+            >
+              Forgot password?
+            </button>
+          )}
 
           <button
             type="submit"
