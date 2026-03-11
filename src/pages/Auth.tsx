@@ -69,7 +69,7 @@ const Auth = () => {
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {!isLogin && (
+          {mode === "signup" && (
             <div className="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
               <User className="w-5 h-5 text-muted-foreground" />
               <input
