@@ -64,11 +64,17 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
     setUserPhoto(null);
     setStep("generate");
 
+    if (selectedItems.length < 2) {
+      toast.error("Select at least 2 items");
+      setIsGenerating(false);
+      return;
+    }
+
     try {
       const { data, error } = await supabase.functions.invoke("fashion-wardrobe-outfit", {
         body: {
           occasion: selectedOccasion,
-          wardrobe_items: items.map((i) => ({
+          wardrobe_items: selectedItems.map((i) => ({
             name: i.name,
             category: i.category,
             color: i.color,
