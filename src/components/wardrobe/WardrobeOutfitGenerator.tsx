@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { X, Sparkles, Loader2, Download, Heart, Image as ImageIcon, Camera, Upload, ArrowLeft, Check, Shirt } from "lucide-react";
+import { X, Sparkles, Loader2, Download, Heart, Image as ImageIcon, Camera, Upload, ArrowLeft, Check, Shirt, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -24,7 +24,7 @@ interface GeneratedResult {
   image_url?: string;
 }
 
-type Step = "generate" | "tryon";
+type Step = "photo" | "generate" | "tryon";
 
 const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
   const { user } = useAuth();
@@ -33,6 +33,12 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
   const [result, setResult] = useState<GeneratedResult | null>(null);
   const [savingFav, setSavingFav] = useState(false);
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => new Set(items.map(i => i.id)));
+
+  // User profile photo (step 1)
+  const [step, setStep] = useState<Step>("photo");
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const profileCameraRef = useRef<HTMLInputElement>(null);
+  const profileFileRef = useRef<HTMLInputElement>(null);
 
   const toggleItem = (id: string) => {
     setSelectedItemIds(prev => {
@@ -49,12 +55,26 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
   const selectedItems = items.filter(i => selectedItemIds.has(i.id));
 
   // Try-on state
-  const [step, setStep] = useState<Step>("generate");
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const [tryOnResult, setTryOnResult] = useState<string | null>(null);
   const [isTryingOn, setIsTryingOn] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  const handleProfilePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Photo must be under 10MB");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setProfilePhoto(reader.result as string);
+      setStep("generate");
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleGenerate = async () => {
     if (!user) return;
@@ -62,7 +82,6 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
     setResult(null);
     setTryOnResult(null);
     setUserPhoto(null);
-    setStep("generate");
 
     if (selectedItems.length < 2) {
       toast.error("Select at least 2 items");
@@ -74,6 +93,7 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
       const { data, error } = await supabase.functions.invoke("fashion-wardrobe-outfit", {
         body: {
           occasion: selectedOccasion,
+          user_photo: profilePhoto,
           wardrobe_items: selectedItems.map((i) => ({
             name: i.name,
             category: i.category,
@@ -139,7 +159,6 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
     }
   };
 
-  // Extract outfit parts from suggestion text
   const parseOutfitFromSuggestion = (suggestion: string) => {
     const lines = suggestion.split("\n");
     let top = "", bottom = "", shoes = "";
@@ -153,7 +172,6 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
         if (parts.length >= 3) shoes = parts[2]?.trim() || "";
       }
     }
-    // Fallback: use full suggestion
     if (!top) top = suggestion.slice(0, 200);
     return { top, bottom, shoes };
   };
@@ -203,25 +221,29 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
     }
   };
 
+  const getCurrentStepTitle = () => {
+    switch (step) {
+      case "photo": return <><User className="w-5 h-5 text-primary inline mr-1.5" />Upload <span className="text-gold-gradient">Your Photo</span></>;
+      case "generate": return <>Generate <span className="text-gold-gradient">Outfit</span></>;
+      case "tryon": return <>Try <span className="text-gold-gradient">It On</span></>;
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/60 backdrop-blur-sm">
       <div className="w-full max-w-lg glass-card rounded-t-3xl p-6 pb-10 animate-fade-up border-t border-border/50 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2">
-            {step === "tryon" && (
+            {(step === "tryon" || step === "generate") && (
               <button
-                onClick={() => setStep("generate")}
+                onClick={() => setStep(step === "tryon" ? "generate" : "photo")}
                 className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
               >
                 <ArrowLeft className="w-4 h-4 text-foreground" />
               </button>
             )}
             <h2 className="font-display text-xl font-bold">
-              {step === "generate" ? (
-                <>Generate <span className="text-gold-gradient">Outfit</span></>
-              ) : (
-                <>Try <span className="text-gold-gradient">It On</span></>
-              )}
+              {getCurrentStepTitle()}
             </h2>
           </div>
           <button
@@ -232,8 +254,114 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
           </button>
         </div>
 
+        {/* Step 1: Upload Profile Photo */}
+        {step === "photo" && (
+          <div className="space-y-4">
+            <p className="text-muted-foreground text-sm font-body">
+              Upload a full-body photo so AI can analyze your skin tone, body type, and suggest the perfect outfit for you
+            </p>
+
+            <input
+              ref={profileCameraRef}
+              type="file"
+              accept="image/*"
+              capture="user"
+              className="hidden"
+              onChange={handleProfilePhotoSelect}
+            />
+            <input
+              ref={profileFileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleProfilePhotoSelect}
+            />
+
+            {!profilePhoto ? (
+              <div className="flex gap-3">
+                <button
+                  onClick={() => profileCameraRef.current?.click()}
+                  className="flex-1 bg-secondary rounded-2xl py-10 flex flex-col items-center gap-3 hover:bg-surface-hover transition-colors border-2 border-dashed border-border"
+                >
+                  <Camera className="w-10 h-10 text-primary" />
+                  <span className="text-sm font-body font-medium text-foreground">Take Photo</span>
+                  <span className="text-xs font-body text-muted-foreground">Full-body selfie</span>
+                </button>
+                <button
+                  onClick={() => profileFileRef.current?.click()}
+                  className="flex-1 bg-secondary rounded-2xl py-10 flex flex-col items-center gap-3 hover:bg-surface-hover transition-colors border-2 border-dashed border-border"
+                >
+                  <Upload className="w-10 h-10 text-primary" />
+                  <span className="text-sm font-body font-medium text-foreground">Upload</span>
+                  <span className="text-xs font-body text-muted-foreground">From gallery</span>
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="relative glass-card rounded-2xl overflow-hidden">
+                  <img
+                    src={profilePhoto}
+                    alt="Your photo"
+                    className="w-full aspect-[3/4] object-cover"
+                  />
+                  <button
+                    onClick={() => { setProfilePhoto(null); }}
+                    className="absolute top-2 right-2 w-7 h-7 rounded-full bg-background/80 backdrop-blur-sm flex items-center justify-center"
+                  >
+                    <X className="w-3.5 h-3.5 text-foreground" />
+                  </button>
+                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background/90 to-transparent p-4">
+                    <p className="text-xs font-body text-foreground/80">✓ Photo uploaded — AI will analyze your features</p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setStep("generate")}
+                  className="w-full bg-gold-gradient text-primary-foreground rounded-2xl py-3.5 font-body font-semibold text-sm flex items-center justify-center gap-2 shadow-gold"
+                >
+                  <ArrowLeft className="w-4 h-4 rotate-180" />
+                  Continue to Outfit Selection
+                </button>
+              </div>
+            )}
+
+            <div className="glass-card rounded-2xl p-4 space-y-2">
+              <p className="text-xs font-body font-semibold text-foreground">AI will analyze:</p>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { emoji: "🎨", label: "Skin Tone" },
+                  { emoji: "👤", label: "Body Type" },
+                  { emoji: "🌿", label: "Season" },
+                ].map((item) => (
+                  <div key={item.label} className="bg-secondary rounded-xl p-2.5 text-center">
+                    <span className="text-lg">{item.emoji}</span>
+                    <p className="text-[10px] font-body text-muted-foreground mt-0.5">{item.label}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Step 2: Select Items & Generate */}
         {step === "generate" && (
           <>
+            {/* Profile photo mini preview */}
+            {profilePhoto && (
+              <div className="flex items-center gap-3 mb-4 glass-card rounded-2xl p-3">
+                <img src={profilePhoto} alt="You" className="w-12 h-12 rounded-xl object-cover flex-shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-muted-foreground font-body">Personalized for you</p>
+                  <p className="text-sm font-body font-medium text-foreground">AI analyzing your features</p>
+                </div>
+                <button
+                  onClick={() => setStep("photo")}
+                  className="text-xs text-primary font-body font-medium hover:underline flex-shrink-0"
+                >
+                  Change
+                </button>
+              </div>
+            )}
+
             <p className="text-muted-foreground text-sm font-body mb-4">
               Select items & occasion, then generate your outfit
             </p>
@@ -313,7 +441,7 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
               {isGenerating ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  Generating...
+                  Analyzing you & generating...
                 </>
               ) : (
                 <>
@@ -330,7 +458,7 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
                   <div className="text-center">
                     <ImageIcon className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
                     <p className="text-muted-foreground text-sm font-body">
-                      Picking the best outfit from your wardrobe...
+                      Analyzing your features & picking the best outfit...
                     </p>
                   </div>
                 </div>
@@ -390,6 +518,7 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
           </>
         )}
 
+        {/* Step 3: Try On */}
         {step === "tryon" && result && (
           <div className="space-y-4">
             <p className="text-muted-foreground text-sm font-body">

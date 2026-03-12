@@ -13,7 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const { occasion, wardrobe_items } = await req.json();
+    const { occasion, wardrobe_items, user_photo } = await req.json();
     if (!occasion || !wardrobe_items?.length) {
       return new Response(
         JSON.stringify({ error: "Missing occasion or wardrobe items" }),
@@ -33,18 +33,54 @@ serve(async (req) => {
       `${i + 1}. ${item.name} (${item.category}, color: ${item.color})${item.image_url ? " [has photo]" : ""}`
     ).join("\n");
 
-    // Collect items that have photos for visual context
-    const itemsWithPhotos = wardrobe_items.filter((item: any) => item.image_url);
+    // Get current month for seasonal context
+    const month = new Date().getMonth();
+    const season = month >= 2 && month <= 4 ? "Spring" : month >= 5 && month <= 7 ? "Summer" : month >= 8 && month <= 10 ? "Autumn/Fall" : "Winter";
 
-    // Build the message content
-    const textPrompt = `You are a fashion stylist. The user has these items in their wardrobe:
+    // Build the prompt — personalized if user photo is provided
+    let textPrompt: string;
+
+    if (user_photo) {
+      textPrompt = `You are an expert fashion stylist. First, carefully analyze this person's photo to determine:
+1. Their skin tone and undertone (warm, cool, neutral)
+2. Their body type and proportions (slim, athletic, average, curvy, plus-size)
+3. Their approximate age range
+4. Their hair color and overall vibe
+
+Current season: ${season}
+
+The user has these items in their wardrobe:
 
 ${wardrobeDesc}
 
-Create the BEST outfit combination for a "${occasion}" occasion using ONLY items from their wardrobe. 
+Create the BEST outfit combination for a "${occasion}" occasion using ONLY items from their wardrobe.
 
 Rules:
 - Pick specific items by name from the list above
+- Choose colors that COMPLEMENT their skin tone and undertone
+- Select cuts and styles that FLATTER their body type
+- Consider the current ${season} season for comfort and appropriateness
+- Explain WHY this combination works for THEM specifically (skin tone, body type, season)
+- If they're missing key pieces, mention what would complete the look
+- Keep the response concise (4-6 sentences)
+
+Format your response as:
+**Your Analysis:** [1 sentence about their skin tone & body type]
+**Outfit:** [list the specific items by name]
+**Why it works for you:** [personalized explanation referencing their features]
+**Styling tip:** [one actionable tip based on their body type/skin tone]`;
+    } else {
+      textPrompt = `You are a fashion stylist. The user has these items in their wardrobe:
+
+${wardrobeDesc}
+
+Current season: ${season}
+
+Create the BEST outfit combination for a "${occasion}" occasion using ONLY items from their wardrobe.
+
+Rules:
+- Pick specific items by name from the list above
+- Consider the current ${season} season
 - Explain WHY this combination works for the occasion
 - Suggest how to style/accessorize with what they have
 - If they're missing key pieces, mention what would complete the look
@@ -54,6 +90,13 @@ Format your response as:
 **Outfit:** [list the specific items]
 **Why it works:** [explanation]
 **Styling tip:** [one actionable tip]`;
+    }
+
+    // Build message content (with optional image)
+    const messageContent: any[] = [{ type: "text", text: textPrompt }];
+    if (user_photo) {
+      messageContent.push({ type: "image_url", image_url: { url: user_photo } });
+    }
 
     // Step 1: Get text suggestion
     const textResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -64,7 +107,7 @@ Format your response as:
       },
       body: JSON.stringify({
         model: "google/gemini-2.5-flash",
-        messages: [{ role: "user", content: textPrompt }],
+        messages: [{ role: "user", content: messageContent }],
       }),
     });
 
