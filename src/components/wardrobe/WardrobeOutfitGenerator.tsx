@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { X, Sparkles, Loader2, Download, Heart, Image as ImageIcon, Camera, Upload, ArrowLeft } from "lucide-react";
+import { X, Sparkles, Loader2, Download, Heart, Image as ImageIcon, Camera, Upload, ArrowLeft, Check, Shirt } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -32,6 +32,21 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<GeneratedResult | null>(null);
   const [savingFav, setSavingFav] = useState(false);
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => new Set(items.map(i => i.id)));
+
+  const toggleItem = (id: string) => {
+    setSelectedItemIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const selectAll = () => setSelectedItemIds(new Set(items.map(i => i.id)));
+  const deselectAll = () => setSelectedItemIds(new Set());
+
+  const selectedItems = items.filter(i => selectedItemIds.has(i.id));
 
   // Try-on state
   const [step, setStep] = useState<Step>("generate");
@@ -49,11 +64,17 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
     setUserPhoto(null);
     setStep("generate");
 
+    if (selectedItems.length < 2) {
+      toast.error("Select at least 2 items");
+      setIsGenerating(false);
+      return;
+    }
+
     try {
       const { data, error } = await supabase.functions.invoke("fashion-wardrobe-outfit", {
         body: {
           occasion: selectedOccasion,
-          wardrobe_items: items.map((i) => ({
+          wardrobe_items: selectedItems.map((i) => ({
             name: i.name,
             category: i.category,
             color: i.color,
@@ -214,7 +235,7 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
         {step === "generate" && (
           <>
             <p className="text-muted-foreground text-sm font-body mb-4">
-              AI will suggest the best outfit from your {items.length} wardrobe items
+              Select items & occasion, then generate your outfit
             </p>
 
             {/* Occasion Selector */}
@@ -233,6 +254,54 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
                   {occ.label}
                 </button>
               ))}
+            </div>
+
+            {/* Item Selector */}
+            <div className="mb-4">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm font-body font-semibold text-foreground">
+                  Items ({selectedItemIds.size}/{items.length})
+                </p>
+                <button
+                  onClick={selectedItemIds.size === items.length ? deselectAll : selectAll}
+                  className="text-xs font-body font-medium text-primary hover:underline"
+                >
+                  {selectedItemIds.size === items.length ? "Deselect all" : "Select all"}
+                </button>
+              </div>
+              <div className="grid grid-cols-4 gap-2 max-h-40 overflow-y-auto pr-1 scrollbar-hide">
+                {items.map((item) => {
+                  const isSelected = selectedItemIds.has(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => toggleItem(item.id)}
+                      className={`relative rounded-xl overflow-hidden border-2 transition-all ${
+                        isSelected
+                          ? "border-primary ring-1 ring-primary/30"
+                          : "border-transparent opacity-50"
+                      }`}
+                    >
+                      {item.image_url ? (
+                        <img src={item.image_url} alt={item.name} className="w-full aspect-square object-cover" />
+                      ) : (
+                        <div
+                          className="w-full aspect-square flex items-center justify-center bg-secondary"
+                          style={{ backgroundColor: item.color + "20" }}
+                        >
+                          <Shirt className="w-5 h-5" style={{ color: item.color }} />
+                        </div>
+                      )}
+                      {isSelected && (
+                        <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-primary flex items-center justify-center">
+                          <Check className="w-3 h-3 text-primary-foreground" />
+                        </div>
+                      )}
+                      <p className="text-[10px] font-body text-foreground truncate px-1 py-0.5">{item.name}</p>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Generate Button */}
