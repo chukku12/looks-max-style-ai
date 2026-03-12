@@ -32,6 +32,21 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<GeneratedResult | null>(null);
   const [savingFav, setSavingFav] = useState(false);
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(() => new Set(items.map(i => i.id)));
+
+  const toggleItem = (id: string) => {
+    setSelectedItemIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const selectAll = () => setSelectedItemIds(new Set(items.map(i => i.id)));
+  const deselectAll = () => setSelectedItemIds(new Set());
+
+  const selectedItems = items.filter(i => selectedItemIds.has(i.id));
 
   // Try-on state
   const [step, setStep] = useState<Step>("generate");
