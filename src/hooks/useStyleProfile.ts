@@ -17,10 +17,16 @@ export interface StyleProfileData {
   avoid_styles?: string[];
 }
 
-export const saveStyleProfile = async (userId: string, data: StyleProfileData) => {
+export const saveStyleProfile = async (userId: string, data: Partial<Record<keyof StyleProfileData, any>>) => {
+  // Convert undefined values to null for clearing
+  const cleanData: Record<string, any> = {};
+  for (const [key, value] of Object.entries(data)) {
+    cleanData[key] = value === undefined ? null : value;
+  }
+
   const { error } = await supabase
     .from("profiles")
-    .update(data as any)
+    .update(cleanData as any)
     .eq("id", userId);
 
   if (error) {

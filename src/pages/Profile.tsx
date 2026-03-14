@@ -1,6 +1,9 @@
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3 } from "lucide-react";
+import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3, Sparkles, Trash2, Loader2, User, Palette, Gem } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { fetchStyleProfile, saveStyleProfile, type StyleProfileData } from "@/hooks/useStyleProfile";
+import { toast } from "sonner";
 
 const menuItems = [
   { icon: BarChart3, label: "Weekly Style Report", path: "/style-report" },
@@ -17,6 +20,172 @@ const stats = [
   { value: "6", label: "Analyses" },
 ];
 
+const StyleProfileSection = ({ userId }: { userId: string }) => {
+  const [profile, setProfile] = useState<StyleProfileData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [resetting, setResetting] = useState(false);
+
+  useEffect(() => {
+    fetchStyleProfile(userId).then((data) => {
+      setProfile(data);
+      setLoading(false);
+    });
+  }, [userId]);
+
+  const hasData = profile && (
+    profile.body_shape || profile.skin_undertone || profile.face_shape
+  );
+
+  const handleReset = async () => {
+    setResetting(true);
+    const success = await saveStyleProfile(userId, {
+      body_shape: undefined,
+      body_description: undefined,
+      shoulder_width: undefined,
+      waist_proportion: undefined,
+      height_estimate: undefined,
+      skin_undertone: undefined,
+      skin_description: undefined,
+      seasonal_palette: undefined,
+      face_shape: undefined,
+      best_colors: undefined,
+      avoid_colors: undefined,
+      best_styles: undefined,
+      avoid_styles: undefined,
+    } as any);
+    if (success) {
+      setProfile(null);
+      toast.success("Style profile reset");
+    }
+    setResetting(false);
+  };
+
+  if (loading) {
+    return (
+      <div className="glass-card rounded-2xl p-6 flex items-center justify-center">
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!hasData) {
+    return (
+      <div className="glass-card rounded-2xl p-5 text-center">
+        <Sparkles className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+        <p className="font-body font-semibold text-sm text-foreground">No Style Profile Yet</p>
+        <p className="text-muted-foreground text-xs font-body mt-1">
+          Run a Body, Skin, or Face analysis and save the results to build your AI style profile
+        </p>
+      </div>
+    );
+  }
+
+  const getColorName = (c: any) => typeof c === "string" ? c : c?.name || "";
+
+  return (
+    <div className="space-y-3">
+      {/* Body Type */}
+      {profile.body_shape && (
+        <div className="glass-card rounded-2xl p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <User className="w-4 h-4 text-primary" />
+            <p className="font-body font-semibold text-sm text-foreground">Body Type</p>
+          </div>
+          <p className="text-foreground font-display text-lg font-bold capitalize">{profile.body_shape}</p>
+          {profile.body_description && (
+            <p className="text-muted-foreground text-xs font-body mt-1">{profile.body_description}</p>
+          )}
+          <div className="flex flex-wrap gap-1.5 mt-2">
+            {profile.shoulder_width && (
+              <span className="px-2.5 py-1 rounded-xl bg-secondary text-secondary-foreground text-[10px] font-body">
+                Shoulders: {profile.shoulder_width}
+              </span>
+            )}
+            {profile.waist_proportion && (
+              <span className="px-2.5 py-1 rounded-xl bg-secondary text-secondary-foreground text-[10px] font-body">
+                Waist: {profile.waist_proportion}
+              </span>
+            )}
+            {profile.height_estimate && (
+              <span className="px-2.5 py-1 rounded-xl bg-secondary text-secondary-foreground text-[10px] font-body">
+                Height: {profile.height_estimate}
+              </span>
+            )}
+          </div>
+          {profile.best_styles && (profile.best_styles as string[]).length > 0 && (
+            <div className="mt-2">
+              <p className="text-muted-foreground text-[10px] font-body mb-1">Best styles:</p>
+              <div className="flex flex-wrap gap-1">
+                {(profile.best_styles as string[]).map((s) => (
+                  <span key={s} className="px-2 py-0.5 rounded-lg bg-primary/10 text-primary text-[10px] font-body font-medium">{s}</span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Skin Tone */}
+      {profile.skin_undertone && (
+        <div className="glass-card rounded-2xl p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Palette className="w-4 h-4 text-primary" />
+            <p className="font-body font-semibold text-sm text-foreground">Skin & Colors</p>
+          </div>
+          <p className="text-foreground font-display text-lg font-bold capitalize">{profile.skin_undertone} Undertone</p>
+          {profile.skin_description && (
+            <p className="text-muted-foreground text-xs font-body mt-1">{profile.skin_description}</p>
+          )}
+          {profile.seasonal_palette && (
+            <span className="inline-block mt-2 px-2.5 py-1 rounded-xl bg-primary/10 text-primary text-[10px] font-body font-medium capitalize">
+              {profile.seasonal_palette} palette
+            </span>
+          )}
+          {profile.best_colors && (profile.best_colors as any[]).length > 0 && (
+            <div className="mt-2">
+              <p className="text-muted-foreground text-[10px] font-body mb-1">Best colors:</p>
+              <div className="flex flex-wrap gap-1">
+                {(profile.best_colors as any[]).slice(0, 8).map((c, i) => (
+                  <span key={i} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-secondary text-secondary-foreground text-[10px] font-body">
+                    {typeof c !== "string" && c?.hex && (
+                      <span className="w-3 h-3 rounded-full border border-border shrink-0" style={{ backgroundColor: c.hex }} />
+                    )}
+                    {getColorName(c)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Face Shape */}
+      {profile.face_shape && (
+        <div className="glass-card rounded-2xl p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Gem className="w-4 h-4 text-primary" />
+            <p className="font-body font-semibold text-sm text-foreground">Face Shape</p>
+          </div>
+          <p className="text-foreground font-display text-lg font-bold capitalize">{profile.face_shape}</p>
+        </div>
+      )}
+
+      {/* Reset Button */}
+      <button
+        onClick={handleReset}
+        disabled={resetting}
+        className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-destructive/20 text-destructive text-sm font-body font-medium hover:bg-destructive/5 transition-colors disabled:opacity-50"
+      >
+        {resetting ? (
+          <><Loader2 className="w-4 h-4 animate-spin" /> Resetting...</>
+        ) : (
+          <><Trash2 className="w-4 h-4" /> Reset Style Profile</>
+        )}
+      </button>
+    </div>
+  );
+};
+
 const Profile = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -30,7 +199,7 @@ const Profile = () => {
   };
 
   return (
-    <div className="px-5 pt-14">
+    <div className="px-5 pt-14 pb-8">
       {/* Avatar */}
       <div className="flex flex-col items-center mb-8 animate-fade-up">
         <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mb-3 ring-2 ring-primary/30 ring-offset-2 ring-offset-background">
@@ -57,6 +226,15 @@ const Profile = () => {
             </p>
           </div>
         ))}
+      </div>
+
+      {/* AI Style Profile */}
+      <div className="mb-6">
+        <h3 className="font-display text-lg font-bold mb-3 flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-primary" />
+          AI Style <span className="text-gold-gradient">Profile</span>
+        </h3>
+        {user && <StyleProfileSection userId={user.id} />}
       </div>
 
       {/* Premium Banner */}
