@@ -44,21 +44,60 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          avoid_colors: Json | null
+          avoid_styles: Json | null
+          best_colors: Json | null
+          best_styles: Json | null
+          body_description: string | null
+          body_shape: string | null
           created_at: string
           display_name: string | null
+          face_shape: string | null
+          height_estimate: string | null
           id: string
+          seasonal_palette: string | null
+          shoulder_width: string | null
+          skin_description: string | null
+          skin_undertone: string | null
+          waist_proportion: string | null
         }
         Insert: {
           avatar_url?: string | null
+          avoid_colors?: Json | null
+          avoid_styles?: Json | null
+          best_colors?: Json | null
+          best_styles?: Json | null
+          body_description?: string | null
+          body_shape?: string | null
           created_at?: string
           display_name?: string | null
+          face_shape?: string | null
+          height_estimate?: string | null
           id: string
+          seasonal_palette?: string | null
+          shoulder_width?: string | null
+          skin_description?: string | null
+          skin_undertone?: string | null
+          waist_proportion?: string | null
         }
         Update: {
           avatar_url?: string | null
+          avoid_colors?: Json | null
+          avoid_styles?: Json | null
+          best_colors?: Json | null
+          best_styles?: Json | null
+          body_description?: string | null
+          body_shape?: string | null
           created_at?: string
           display_name?: string | null
+          face_shape?: string | null
+          height_estimate?: string | null
           id?: string
+          seasonal_palette?: string | null
+          shoulder_width?: string | null
+          skin_description?: string | null
+          skin_undertone?: string | null
+          waist_proportion?: string | null
         }
         Relationships: []
       }
