@@ -250,7 +250,26 @@ const OutfitComboCard = ({
   );
 };
 
-const SkinAnalysisResult = ({ result, originalImage }: SkinAnalysisResultProps) => (
+const SkinAnalysisResult = ({ result, originalImage }: SkinAnalysisResultProps) => {
+  const { user } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const handleSaveToProfile = async () => {
+    if (!user) return;
+    setSaving(true);
+    const success = await saveStyleProfile(user.id, {
+      skin_undertone: result.skinUndertone,
+      skin_description: result.undertoneDescription,
+      seasonal_palette: result.seasonalPalette,
+      best_colors: result.bestColors as any,
+      avoid_colors: result.avoidColors as any,
+    });
+    setSaving(false);
+    if (success) setSaved(true);
+  };
+
+  return (
   <div className="space-y-4 animate-fade-up">
     {/* Undertone */}
     <div className="glass-card rounded-2xl p-5">
