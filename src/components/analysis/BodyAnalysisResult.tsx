@@ -1,4 +1,7 @@
-import { CheckCircle, XCircle, Sparkles, Lightbulb } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle, XCircle, Sparkles, Lightbulb, Save, Loader2 } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
+import { saveStyleProfile } from "@/hooks/useStyleProfile";
 
 interface BodyAnalysisResultProps {
   result: {
@@ -15,7 +18,28 @@ interface BodyAnalysisResultProps {
   };
 }
 
-const BodyAnalysisResult = ({ result }: BodyAnalysisResultProps) => (
+const BodyAnalysisResult = ({ result }: BodyAnalysisResultProps) => {
+  const { user } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const handleSaveToProfile = async () => {
+    if (!user) return;
+    setSaving(true);
+    const success = await saveStyleProfile(user.id, {
+      body_shape: result.bodyShape,
+      body_description: result.bodyShapeDescription,
+      shoulder_width: result.shoulderWidth,
+      waist_proportion: result.waistProportion,
+      height_estimate: result.heightEstimate,
+      best_styles: result.bestStyles,
+      avoid_styles: result.avoidStyles,
+    });
+    setSaving(false);
+    if (success) setSaved(true);
+  };
+
+  return (
   <div className="space-y-4 animate-fade-up">
     {/* Body Shape */}
     <div className="glass-card rounded-2xl p-5">
