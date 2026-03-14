@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { CheckCircle, Glasses, Scissors, Lightbulb, Gem, Loader2, Download, Sparkles } from "lucide-react";
+import { CheckCircle, Glasses, Scissors, Lightbulb, Gem, Loader2, Download, Sparkles, Save } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { saveStyleProfile } from "@/hooks/useStyleProfile";
 
 const TRYON_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fashion-face-tryon`;
 
