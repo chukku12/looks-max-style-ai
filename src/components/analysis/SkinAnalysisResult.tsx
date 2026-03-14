@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Palette, CheckCircle, XCircle, Lightbulb, Shirt, ImageIcon, Loader2, User, Download } from "lucide-react";
+import { Palette, CheckCircle, XCircle, Lightbulb, Shirt, ImageIcon, Loader2, User, Download, Save } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { saveStyleProfile } from "@/hooks/useStyleProfile";
 
 const VISUALIZE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fashion-visualize-combo`;
 const TRYON_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fashion-outfit-tryon`;
