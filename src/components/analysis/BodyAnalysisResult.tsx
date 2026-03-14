@@ -124,7 +124,25 @@ const BodyAnalysisResult = ({ result }: BodyAnalysisResultProps) => {
         ))}
       </ul>
     </div>
+
+    {/* Save to Profile */}
+    {user && (
+      <button
+        onClick={handleSaveToProfile}
+        disabled={saving || saved}
+        className="w-full py-3.5 rounded-2xl bg-gold-gradient text-primary-foreground font-body font-semibold text-sm shadow-gold transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2"
+      >
+        {saving ? (
+          <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+        ) : saved ? (
+          <><CheckCircle className="w-4 h-4" /> Saved to Profile</>
+        ) : (
+          <><Save className="w-4 h-4" /> Save Body Type to Profile</>
+        )}
+      </button>
+    )}
   </div>
-);
+  );
+};
 
 export default BodyAnalysisResult;
