@@ -30,6 +30,36 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
+    // Fetch user's saved style profile for personalization
+    let profileContext = "";
+    if (authHeader) {
+      const token = authHeader.replace("Bearer ", "");
+      const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!);
+      const { data: { user } } = await anonClient.auth.getUser(token);
+      if (user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("body_shape, body_description, shoulder_width, waist_proportion, height_estimate, skin_undertone, skin_description, seasonal_palette, face_shape, best_colors, avoid_colors, best_styles, avoid_styles")
+          .eq("id", user.id)
+          .single();
+        
+        if (profile) {
+          const parts: string[] = [];
+          if (profile.body_shape) parts.push(`Body shape: ${profile.body_shape} (${profile.body_description || ""}). Shoulders: ${profile.shoulder_width || "unknown"}, Waist: ${profile.waist_proportion || "unknown"}, Height: ${profile.height_estimate || "unknown"}.`);
+          if (profile.skin_undertone) parts.push(`Skin undertone: ${profile.skin_undertone}. ${profile.skin_description || ""}`);
+          if (profile.seasonal_palette) parts.push(`Seasonal palette: ${profile.seasonal_palette}.`);
+          if (profile.face_shape) parts.push(`Face shape: ${profile.face_shape}.`);
+          if (profile.best_colors) parts.push(`Best colors: ${JSON.stringify(profile.best_colors)}.`);
+          if (profile.avoid_colors) parts.push(`Colors to avoid: ${JSON.stringify(profile.avoid_colors)}.`);
+          if (profile.best_styles) parts.push(`Best styles: ${(profile.best_styles as string[]).join(", ")}.`);
+          if (profile.avoid_styles) parts.push(`Styles to avoid: ${(profile.avoid_styles as string[]).join(", ")}.`);
+          if (parts.length > 0) {
+            profileContext = `\n\nIMPORTANT - User's saved style profile (use this to personalize recommendations):\n${parts.join("\n")}\nAlways prioritize these preferences when suggesting outfits.`;
+          }
+        }
+      }
+    }
+
     // Step 1: Analyze the photo with text model to get description
     const analyzeResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -51,12 +81,14 @@ serve(async (req) => {
 3. Their skin tone and undertone (warm, cool, neutral)
 4. Their hair color and style
 5. Their current personal style vibe (casual, streetwear, classic, trendy, minimalist, etc.)
+${profileContext}
 
 Based on ALL of the above, suggest a perfect ${occasion} outfit that:
 - Is age-appropriate and matches their lifestyle
 - Flatters their specific body type and proportions
 - Complements their skin tone with the right colors
 - Fits their existing style while elevating it
+- If saved style profile data is available, ALWAYS follow those preferences (best colors, styles to use/avoid)
 - Includes specific garment types, colors, fabrics, and brands/styles
 
 Be very specific. For example: "A fitted navy blazer in cotton-blend fabric over a cream crew-neck tee, paired with slim-fit dark wash jeans and white leather sneakers" rather than vague suggestions.

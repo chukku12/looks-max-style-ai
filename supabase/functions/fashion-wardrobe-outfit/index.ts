@@ -28,6 +28,37 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    // Try to get user's saved style profile
+    let profileContext = "";
+    const authHeader = req.headers.get("Authorization");
+    if (authHeader) {
+      const token = authHeader.replace("Bearer ", "");
+      const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!);
+      const { data: { user } } = await anonClient.auth.getUser(token);
+      if (user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("body_shape, body_description, shoulder_width, waist_proportion, height_estimate, skin_undertone, skin_description, seasonal_palette, face_shape, best_colors, avoid_colors, best_styles, avoid_styles")
+          .eq("id", user.id)
+          .single();
+        
+        if (profile) {
+          const parts: string[] = [];
+          if (profile.body_shape) parts.push(`Body shape: ${profile.body_shape} (${profile.body_description || ""}). Shoulders: ${profile.shoulder_width || "unknown"}, Waist: ${profile.waist_proportion || "unknown"}, Height: ${profile.height_estimate || "unknown"}.`);
+          if (profile.skin_undertone) parts.push(`Skin undertone: ${profile.skin_undertone}. ${profile.skin_description || ""}`);
+          if (profile.seasonal_palette) parts.push(`Seasonal palette: ${profile.seasonal_palette}.`);
+          if (profile.face_shape) parts.push(`Face shape: ${profile.face_shape}.`);
+          if (profile.best_colors) parts.push(`Best colors: ${JSON.stringify(profile.best_colors)}.`);
+          if (profile.avoid_colors) parts.push(`Colors to avoid: ${JSON.stringify(profile.avoid_colors)}.`);
+          if (profile.best_styles) parts.push(`Best styles: ${(profile.best_styles as string[]).join(", ")}.`);
+          if (profile.avoid_styles) parts.push(`Styles to avoid: ${(profile.avoid_styles as string[]).join(", ")}.`);
+          if (parts.length > 0) {
+            profileContext = `\n\nIMPORTANT - User's saved style profile (use this for personalization):\n${parts.join("\n")}`;
+          }
+        }
+      }
+    }
+
     // Build wardrobe description
     const wardrobeDesc = wardrobe_items.map((item: any, i: number) =>
       `${i + 1}. ${item.name} (${item.category}, color: ${item.color})${item.image_url ? " [has photo]" : ""}`
@@ -46,6 +77,7 @@ serve(async (req) => {
 2. Their body type and proportions (slim, athletic, average, curvy, plus-size)
 3. Their approximate age range
 4. Their hair color and overall vibe
+${profileContext}
 
 Current season: ${season}
 
@@ -60,6 +92,7 @@ Rules:
 - Choose colors that COMPLEMENT their skin tone and undertone
 - Select cuts and styles that FLATTER their body type
 - Consider the current ${season} season for comfort and appropriateness
+- If a saved style profile is available, PRIORITIZE those preferences (best colors, best styles, avoid certain styles/colors)
 - Explain WHY this combination works for THEM specifically (skin tone, body type, season)
 - If they're missing key pieces, mention what would complete the look
 - Keep the response concise (4-6 sentences)
@@ -73,6 +106,7 @@ Format your response as:
       textPrompt = `You are a fashion stylist. The user has these items in their wardrobe:
 
 ${wardrobeDesc}
+${profileContext}
 
 Current season: ${season}
 
@@ -81,6 +115,7 @@ Create the BEST outfit combination for a "${occasion}" occasion using ONLY items
 Rules:
 - Pick specific items by name from the list above
 - Consider the current ${season} season
+- If a saved style profile is available, PRIORITIZE those preferences (best colors, body type, styles to use/avoid)
 - Explain WHY this combination works for the occasion
 - Suggest how to style/accessorize with what they have
 - If they're missing key pieces, mention what would complete the look

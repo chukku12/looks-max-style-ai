@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { CheckCircle, Glasses, Scissors, Lightbulb, Gem, Loader2, Download, Sparkles } from "lucide-react";
+import { CheckCircle, Glasses, Scissors, Lightbulb, Gem, Loader2, Download, Sparkles, Save } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { saveStyleProfile } from "@/hooks/useStyleProfile";
 
 const TRYON_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fashion-face-tryon`;
 
@@ -27,6 +29,9 @@ interface SelectedStyles {
 }
 
 const FaceAnalysisResult = ({ result, originalImage }: FaceAnalysisResultProps) => {
+  const { user } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [selectedStyles, setSelectedStyles] = useState<SelectedStyles>({
     hairstyle: null,
     glasses: null,
@@ -275,6 +280,31 @@ const FaceAnalysisResult = ({ result, originalImage }: FaceAnalysisResultProps) 
           ))}
         </ul>
       </div>
+
+      {/* Save to Profile */}
+      {user && (
+        <button
+          onClick={async () => {
+            if (!user) return;
+            setSaving(true);
+            const success = await saveStyleProfile(user.id, {
+              face_shape: result.faceShape,
+            });
+            setSaving(false);
+            if (success) setSaved(true);
+          }}
+          disabled={saving || saved}
+          className="w-full py-3.5 rounded-2xl bg-gold-gradient text-primary-foreground font-body font-semibold text-sm shadow-gold transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2"
+        >
+          {saving ? (
+            <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+          ) : saved ? (
+            <><CheckCircle className="w-4 h-4" /> Saved to Profile</>
+          ) : (
+            <><Save className="w-4 h-4" /> Save Face Shape to Profile</>
+          )}
+        </button>
+      )}
     </div>
   );
 };

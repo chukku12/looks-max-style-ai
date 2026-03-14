@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Palette, CheckCircle, XCircle, Lightbulb, Shirt, ImageIcon, Loader2, User, Download } from "lucide-react";
+import { Palette, CheckCircle, XCircle, Lightbulb, Shirt, ImageIcon, Loader2, User, Download, Save } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
+import { saveStyleProfile } from "@/hooks/useStyleProfile";
 
 const VISUALIZE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fashion-visualize-combo`;
 const TRYON_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fashion-outfit-tryon`;
@@ -248,7 +250,26 @@ const OutfitComboCard = ({
   );
 };
 
-const SkinAnalysisResult = ({ result, originalImage }: SkinAnalysisResultProps) => (
+const SkinAnalysisResult = ({ result, originalImage }: SkinAnalysisResultProps) => {
+  const { user } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const handleSaveToProfile = async () => {
+    if (!user) return;
+    setSaving(true);
+    const success = await saveStyleProfile(user.id, {
+      skin_undertone: result.skinUndertone,
+      skin_description: result.undertoneDescription,
+      seasonal_palette: result.seasonalPalette,
+      best_colors: result.bestColors as any,
+      avoid_colors: result.avoidColors as any,
+    });
+    setSaving(false);
+    if (success) setSaved(true);
+  };
+
+  return (
   <div className="space-y-4 animate-fade-up">
     {/* Undertone */}
     <div className="glass-card rounded-2xl p-5">
@@ -367,7 +388,25 @@ const SkinAnalysisResult = ({ result, originalImage }: SkinAnalysisResultProps) 
         ))}
       </ul>
     </div>
+
+    {/* Save to Profile */}
+    {user && (
+      <button
+        onClick={handleSaveToProfile}
+        disabled={saving || saved}
+        className="w-full py-3.5 rounded-2xl bg-gold-gradient text-primary-foreground font-body font-semibold text-sm shadow-gold transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2"
+      >
+        {saving ? (
+          <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+        ) : saved ? (
+          <><CheckCircle className="w-4 h-4" /> Saved to Profile</>
+        ) : (
+          <><Save className="w-4 h-4" /> Save Skin Analysis to Profile</>
+        )}
+      </button>
+    )}
   </div>
-);
+  );
+};
 
 export default SkinAnalysisResult;
