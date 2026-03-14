@@ -29,6 +29,9 @@ interface SelectedStyles {
 }
 
 const FaceAnalysisResult = ({ result, originalImage }: FaceAnalysisResultProps) => {
+  const { user } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [selectedStyles, setSelectedStyles] = useState<SelectedStyles>({
     hairstyle: null,
     glasses: null,
