@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import type { WardrobeItem } from "@/pages/Wardrobe";
 
-const categories = ["Tops", "Bottoms", "Shoes", "Accessories"];
+const categories = ["Tops", "Bottoms", "Outerwear", "Dresses", "Shoes", "Bags", "Accessories"];
 
 interface Props {
   onClose: () => void;
