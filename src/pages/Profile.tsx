@@ -169,6 +169,43 @@ const StyleProfileSection = ({ userId }: { userId: string }) => {
             <p className="font-body font-semibold text-sm text-foreground">Face Shape</p>
           </div>
           <p className="text-foreground font-display text-lg font-bold capitalize">{profile.face_shape}</p>
+          {(profile.face_analysis as any)?.faceShapeDescription && (
+            <p className="text-muted-foreground text-xs font-body mt-1">{(profile.face_analysis as any).faceShapeDescription}</p>
+          )}
+          {(profile.face_analysis as any)?.facialFeatures && (
+            <div className="grid grid-cols-2 gap-1.5 mt-3">
+              {Object.entries((profile.face_analysis as any).facialFeatures).map(([key, value]) => (
+                <div key={key} className="bg-muted/30 rounded-lg px-2 py-1.5">
+                  <p className="text-muted-foreground text-[9px] font-body uppercase">{key.replace(/([A-Z])/g, " $1").trim()}</p>
+                  <p className="text-foreground text-[11px] font-body font-semibold capitalize">{value as string}</p>
+                </div>
+              ))}
+            </div>
+          )}
+          {(profile.face_analysis as any)?.bestHairstyles?.length > 0 && (
+            <div className="mt-3">
+              <p className="text-muted-foreground text-[10px] font-body mb-1">Recommended hairstyles:</p>
+              <div className="flex flex-wrap gap-1">
+                {((profile.face_analysis as any).bestHairstyles as any[]).slice(0, 5).map((s: any, i: number) => (
+                  <span key={i} className="px-2 py-0.5 rounded-lg bg-primary/10 text-primary text-[10px] font-body font-medium">
+                    {typeof s === "string" ? s : s.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          {(profile.face_analysis as any)?.bestBeardStyles?.length > 0 && (
+            <div className="mt-2">
+              <p className="text-muted-foreground text-[10px] font-body mb-1">Recommended beards:</p>
+              <div className="flex flex-wrap gap-1">
+                {((profile.face_analysis as any).bestBeardStyles as any[]).slice(0, 4).map((s: any, i: number) => (
+                  <span key={i} className="px-2 py-0.5 rounded-lg bg-secondary text-secondary-foreground text-[10px] font-body font-medium">
+                    {typeof s === "string" ? s : s.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
