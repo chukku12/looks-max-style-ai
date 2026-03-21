@@ -184,11 +184,11 @@ Format your response as:
     const suggestion = textData.choices?.[0]?.message?.content || "";
 
     // Step 2: Generate outfit image based on the suggestion
-    const imagePrompt = `Generate a flat-lay fashion photo showing this outfit combination laid out neatly on a clean surface:
+    const imagePrompt = `Generate a flat-lay fashion photo showing EXACTLY these clothing items laid out neatly on a clean surface. The items must match the descriptions precisely — same colors, same styles, same types as described:
 
 ${suggestion}
 
-Style: Professional fashion flat-lay photography, clean background, items arranged aesthetically, good lighting, magazine-quality photo. Show the actual clothing items arranged together as a complete outfit.`;
+Style: Professional fashion flat-lay photography, clean minimal background, items arranged aesthetically, good lighting, magazine-quality photo. Show ONLY the items mentioned, no extra items. ${style_vibe ? `Aesthetic vibe: ${style_vibe}.` : ""}`;
 
     const imageResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
