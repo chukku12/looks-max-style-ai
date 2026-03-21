@@ -377,6 +377,8 @@ const SkinAnalysisResult = ({ result, originalImage }: SkinAnalysisResultProps) 
             index={i}
             skinUndertone={result.skinUndertone}
             seasonalPalette={result.seasonalPalette}
+            estimatedAge={result.estimatedAge}
+            styleVibe={result.styleVibe}
             originalImage={originalImage}
           />
         ))}
