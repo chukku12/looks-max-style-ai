@@ -41,6 +41,51 @@ export type Database = {
         }
         Relationships: []
       }
+      outfit_ratings: {
+        Row: {
+          color_score: number
+          created_at: string
+          fit_score: number
+          id: string
+          image_url: string | null
+          improvements: Json | null
+          overall_score: number
+          strengths: Json | null
+          style_score: number
+          summary: string | null
+          tips: Json | null
+          user_id: string
+        }
+        Insert: {
+          color_score: number
+          created_at?: string
+          fit_score: number
+          id?: string
+          image_url?: string | null
+          improvements?: Json | null
+          overall_score: number
+          strengths?: Json | null
+          style_score: number
+          summary?: string | null
+          tips?: Json | null
+          user_id: string
+        }
+        Update: {
+          color_score?: number
+          created_at?: string
+          fit_score?: number
+          id?: string
+          image_url?: string | null
+          improvements?: Json | null
+          overall_score?: number
+          strengths?: Json | null
+          style_score?: number
+          summary?: string | null
+          tips?: Json | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           age_range: string | null

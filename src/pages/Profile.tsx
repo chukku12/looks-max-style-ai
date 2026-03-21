@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3, Sparkles, Trash2, Loader2, User, Palette, Gem, Edit2 } from "lucide-react";
+import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3, Sparkles, Trash2, Loader2, User, Palette, Gem, Edit2, Star, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchStyleProfile, saveStyleProfile, type StyleProfileData } from "@/hooks/useStyleProfile";
 import { supabase } from "@/integrations/supabase/client";
@@ -225,6 +225,133 @@ const StyleProfileSection = ({ userId }: { userId: string }) => {
   );
 };
 
+interface RatingEntry {
+  id: string;
+  overall_score: number;
+  fit_score: number;
+  color_score: number;
+  style_score: number;
+  summary: string;
+  image_url: string | null;
+  created_at: string;
+}
+
+const RatingHistorySection = ({ userId }: { userId: string }) => {
+  const [ratings, setRatings] = useState<RatingEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    supabase
+      .from("outfit_ratings" as any)
+      .select("id, overall_score, fit_score, color_score, style_score, summary, image_url, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(20)
+      .then(({ data }) => {
+        setRatings((data as any) || []);
+        setLoading(false);
+      });
+  }, [userId]);
+
+  const handleDelete = async (id: string) => {
+    const { error } = await supabase.from("outfit_ratings" as any).delete().eq("id", id);
+    if (!error) {
+      setRatings((prev) => prev.filter((r) => r.id !== id));
+      toast.success("Rating removed");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="glass-card rounded-2xl p-6 flex items-center justify-center">
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (ratings.length === 0) {
+    return (
+      <div className="glass-card rounded-2xl p-5 text-center">
+        <Star className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+        <p className="font-body font-semibold text-sm text-foreground">No Ratings Yet</p>
+        <p className="text-muted-foreground text-xs font-body mt-1">
+          Rate your outfits in the Analyze tab and save them to track your progress
+        </p>
+      </div>
+    );
+  }
+
+  const avgScore = (ratings.reduce((sum, r) => sum + Number(r.overall_score), 0) / ratings.length).toFixed(1);
+  const latest = Number(ratings[0].overall_score);
+  const previous = ratings.length > 1 ? Number(ratings[1].overall_score) : latest;
+  const trend = latest - previous;
+
+  return (
+    <div className="space-y-3">
+      {/* Summary Stats */}
+      <div className="glass-card rounded-2xl p-4 flex items-center gap-4">
+        <div className="text-center flex-1">
+          <p className="text-gold-gradient font-display text-2xl font-bold">{avgScore}</p>
+          <p className="text-muted-foreground text-[10px] font-body">Avg Score</p>
+        </div>
+        <div className="w-px h-10 bg-border" />
+        <div className="text-center flex-1">
+          <p className="text-gold-gradient font-display text-2xl font-bold">{ratings.length}</p>
+          <p className="text-muted-foreground text-[10px] font-body">Ratings</p>
+        </div>
+        <div className="w-px h-10 bg-border" />
+        <div className="text-center flex-1 flex flex-col items-center">
+          <div className="flex items-center gap-1">
+            {trend > 0 ? (
+              <TrendingUp className="w-4 h-4 text-green-500" />
+            ) : trend < 0 ? (
+              <TrendingDown className="w-4 h-4 text-destructive" />
+            ) : (
+              <Minus className="w-4 h-4 text-muted-foreground" />
+            )}
+            <span className={`font-display text-lg font-bold ${trend > 0 ? "text-green-500" : trend < 0 ? "text-destructive" : "text-muted-foreground"}`}>
+              {trend > 0 ? "+" : ""}{trend.toFixed(1)}
+            </span>
+          </div>
+          <p className="text-muted-foreground text-[10px] font-body">Trend</p>
+        </div>
+      </div>
+
+      {/* Rating Cards */}
+      {ratings.map((r) => (
+        <div key={r.id} className="glass-card rounded-2xl p-3 flex gap-3 items-start group">
+          {r.image_url && (
+            <img src={r.image_url} alt="Outfit" className="w-14 h-14 rounded-xl object-cover flex-shrink-0" />
+          )}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <Star className="w-3.5 h-3.5 text-primary fill-primary flex-shrink-0" />
+              <span className="font-display font-bold text-foreground">{Number(r.overall_score).toFixed(1)}</span>
+              <span className="text-muted-foreground text-[10px] font-body ml-auto">
+                {new Date(r.created_at).toLocaleDateString()}
+              </span>
+            </div>
+            <div className="flex gap-3 text-[10px] font-body text-muted-foreground mb-1">
+              <span>Fit: {Number(r.fit_score).toFixed(1)}</span>
+              <span>Color: {Number(r.color_score).toFixed(1)}</span>
+              <span>Style: {Number(r.style_score).toFixed(1)}</span>
+            </div>
+            {r.summary && (
+              <p className="text-muted-foreground text-xs font-body line-clamp-2">{r.summary}</p>
+            )}
+          </div>
+          <button
+            onClick={() => handleDelete(r.id)}
+            className="w-6 h-6 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/10"
+          >
+            <Trash2 className="w-3 h-3 text-destructive" />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const Profile = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -325,6 +452,15 @@ const Profile = () => {
           AI Style <span className="text-gold-gradient">Profile</span>
         </h3>
         {user && <StyleProfileSection userId={user.id} />}
+      </div>
+
+      {/* Rating History */}
+      <div className="mb-6">
+        <h3 className="font-display text-lg font-bold mb-3 flex items-center gap-2">
+          <Star className="w-4 h-4 text-primary" />
+          Outfit <span className="text-gold-gradient">Ratings</span>
+        </h3>
+        {user && <RatingHistorySection userId={user.id} />}
       </div>
 
       {/* Premium Banner */}
