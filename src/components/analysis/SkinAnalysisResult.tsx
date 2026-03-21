@@ -19,6 +19,8 @@ interface SkinAnalysisResultProps {
   result: {
     skinUndertone: string;
     undertoneDescription: string;
+    estimatedAge?: string;
+    styleVibe?: string;
     bestColors: ColorItem[];
     avoidColors: ColorItem[];
     bestShirtColors: ColorItem[];
@@ -55,12 +57,16 @@ const OutfitComboCard = ({
   index,
   skinUndertone,
   seasonalPalette,
+  estimatedAge,
+  styleVibe,
   originalImage,
 }: {
   combo: OutfitCombo;
   index: number;
   skinUndertone: string;
   seasonalPalette: string;
+  estimatedAge?: string;
+  styleVibe?: string;
   originalImage?: string;
 }) => {
   const [visualizeUrl, setVisualizeUrl] = useState<string | null>(null);
@@ -83,6 +89,8 @@ const OutfitComboCard = ({
           shoes: combo.shoes,
           skinUndertone,
           seasonalPalette,
+          estimatedAge,
+          styleVibe,
         }),
       });
 
@@ -123,6 +131,8 @@ const OutfitComboCard = ({
           shoes: combo.shoes,
           skinUndertone,
           seasonalPalette,
+          estimatedAge,
+          styleVibe,
         }),
       });
 
@@ -278,9 +288,21 @@ const SkinAnalysisResult = ({ result, originalImage }: SkinAnalysisResultProps) 
         {result.skinUndertone}
       </h3>
       <p className="text-muted-foreground text-sm font-body mt-1">{result.undertoneDescription}</p>
-      <span className="inline-block mt-3 px-3 py-1 rounded-xl bg-primary/10 text-primary text-xs font-body font-medium capitalize">
-        {result.seasonalPalette} palette
-      </span>
+      <div className="flex flex-wrap gap-2 mt-3">
+        <span className="inline-block px-3 py-1 rounded-xl bg-primary/10 text-primary text-xs font-body font-medium capitalize">
+          {result.seasonalPalette} palette
+        </span>
+        {result.estimatedAge && (
+          <span className="inline-block px-3 py-1 rounded-xl bg-accent/50 text-accent-foreground text-xs font-body font-medium capitalize">
+            Age: {result.estimatedAge}
+          </span>
+        )}
+        {result.styleVibe && (
+          <span className="inline-block px-3 py-1 rounded-xl bg-secondary text-secondary-foreground text-xs font-body font-medium capitalize">
+            {result.styleVibe} style
+          </span>
+        )}
+      </div>
     </div>
 
     {/* Best Colors */}
@@ -367,6 +389,8 @@ const SkinAnalysisResult = ({ result, originalImage }: SkinAnalysisResultProps) 
             index={i}
             skinUndertone={result.skinUndertone}
             seasonalPalette={result.seasonalPalette}
+            estimatedAge={result.estimatedAge}
+            styleVibe={result.styleVibe}
             originalImage={originalImage}
           />
         ))}

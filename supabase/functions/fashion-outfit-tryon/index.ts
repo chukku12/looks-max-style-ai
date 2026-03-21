@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { image, top, bottom, shoes, skinUndertone, seasonalPalette } = await req.json();
+    const { image, top, bottom, shoes, skinUndertone, seasonalPalette, estimatedAge, styleVibe } = await req.json();
 
     if (!image) {
       return new Response(
@@ -24,17 +24,23 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
+    const ageContext = estimatedAge
+      ? `The person is in their ${estimatedAge}. ${estimatedAge === "teens" || estimatedAge === "20s" ? "The outfit MUST look trendy, modern, and fashionable — like Gen-Z streetwear or clean modern style. NOT old-fashioned or corporate." : estimatedAge === "30s" ? "The outfit should look smart-casual and modern." : "The outfit should look refined and sophisticated."}`
+      : "";
+
     const prompt = `Edit this person's photo to show them wearing the following outfit:
 - Top: ${top}
 - Bottom: ${bottom}
 - Shoes: ${shoes || "matching shoes"}
 
 Style context: This outfit suits a ${skinUndertone || "neutral"} skin undertone with a ${seasonalPalette || "versatile"} seasonal palette.
+${ageContext}
+${styleVibe ? `Style vibe: ${styleVibe}. Make sure the clothing matches this aesthetic.` : ""}
 
 IMPORTANT RULES:
 - Keep the person's face, skin tone, body shape, and identity EXACTLY the same.
 - Only change their clothing to match the described outfit.
-- Make the clothing look photorealistic, properly fitted to their body.
+- Make the clothing look photorealistic, properly fitted to their body, and AGE-APPROPRIATE.
 - Maintain the same pose, background, and lighting.
 - The result should look like a real photograph, not AI-generated.`;
 
