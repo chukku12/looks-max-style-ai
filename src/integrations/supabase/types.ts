@@ -54,6 +54,7 @@ export type Database = {
           created_at: string
           date_of_birth: string | null
           display_name: string | null
+          face_analysis: Json | null
           face_shape: string | null
           gender: string | null
           height_estimate: string | null
@@ -77,6 +78,7 @@ export type Database = {
           created_at?: string
           date_of_birth?: string | null
           display_name?: string | null
+          face_analysis?: Json | null
           face_shape?: string | null
           gender?: string | null
           height_estimate?: string | null
@@ -100,6 +102,7 @@ export type Database = {
           created_at?: string
           date_of_birth?: string | null
           display_name?: string | null
+          face_analysis?: Json | null
           face_shape?: string | null
           gender?: string | null
           height_estimate?: string | null
