@@ -14,6 +14,17 @@ const occasions = [
   { id: "gym", label: "Gym", emoji: "💪" },
 ];
 
+const styleVibes = [
+  { id: "trendy", label: "Trendy", emoji: "🔥" },
+  { id: "streetwear", label: "Streetwear", emoji: "🛹" },
+  { id: "minimalist", label: "Minimalist", emoji: "✨" },
+  { id: "classic", label: "Classic", emoji: "👔" },
+  { id: "edgy", label: "Edgy", emoji: "⚡" },
+  { id: "sporty", label: "Sporty", emoji: "🏃" },
+  { id: "bohemian", label: "Bohemian", emoji: "🌸" },
+  { id: "elegant", label: "Elegant", emoji: "💎" },
+];
+
 interface Props {
   items: WardrobeItem[];
   onClose: () => void;
@@ -29,6 +40,7 @@ type Step = "photo" | "generate" | "tryon";
 const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
   const { user } = useAuth();
   const [selectedOccasion, setSelectedOccasion] = useState("casual");
+  const [selectedStyle, setSelectedStyle] = useState("trendy");
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<GeneratedResult | null>(null);
   const [savingFav, setSavingFav] = useState(false);
@@ -93,6 +105,7 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
       const { data, error } = await supabase.functions.invoke("fashion-wardrobe-outfit", {
         body: {
           occasion: selectedOccasion,
+          style_vibe: selectedStyle,
           user_photo: profilePhoto,
           wardrobe_items: selectedItems.map((i) => ({
             name: i.name,
@@ -384,7 +397,27 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
               ))}
             </div>
 
-            {/* Item Selector */}
+            {/* Style Vibe Selector */}
+            <div className="mb-4">
+              <p className="text-sm font-body font-semibold text-foreground mb-2">Style Vibe</p>
+              <div className="flex gap-2 overflow-x-auto pb-3 scrollbar-hide">
+                {styleVibes.map((sv) => (
+                  <button
+                    key={sv.id}
+                    onClick={() => setSelectedStyle(sv.id)}
+                    className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl whitespace-nowrap text-sm font-body font-medium transition-all ${
+                      selectedStyle === sv.id
+                        ? "bg-gold-gradient text-primary-foreground shadow-gold"
+                        : "bg-secondary text-secondary-foreground hover:bg-surface-hover"
+                    }`}
+                  >
+                    <span>{sv.emoji}</span>
+                    {sv.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-sm font-body font-semibold text-foreground">
