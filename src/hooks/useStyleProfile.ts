@@ -11,6 +11,7 @@ export interface StyleProfileData {
   skin_description?: string;
   seasonal_palette?: string;
   face_shape?: string;
+  face_analysis?: Record<string, unknown>;
   best_colors?: unknown[];
   avoid_colors?: unknown[];
   best_styles?: string[];
