@@ -13,6 +13,7 @@ import Profile from "./pages/Profile";
 import Auth from "./pages/Auth";
 import Favourites from "./pages/Favourites";
 import ResetPassword from "./pages/ResetPassword";
+import ProfileSetup from "./pages/ProfileSetup";
 import StyleReport from "./pages/StyleReport";
 import AppLayout from "./components/AppLayout";
 import NotFound from "./pages/NotFound";
