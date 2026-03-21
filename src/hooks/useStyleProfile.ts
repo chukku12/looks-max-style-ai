@@ -42,7 +42,7 @@ export const saveStyleProfile = async (userId: string, data: Partial<Record<keyo
 export const fetchStyleProfile = async (userId: string): Promise<StyleProfileData | null> => {
   const { data, error } = await supabase
     .from("profiles")
-    .select("body_shape, body_description, shoulder_width, waist_proportion, height_estimate, skin_undertone, skin_description, seasonal_palette, face_shape, best_colors, avoid_colors, best_styles, avoid_styles")
+    .select("body_shape, body_description, shoulder_width, waist_proportion, height_estimate, skin_undertone, skin_description, seasonal_palette, face_shape, face_analysis, best_colors, avoid_colors, best_styles, avoid_styles")
     .eq("id", userId)
     .single();
 
