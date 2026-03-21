@@ -230,8 +230,8 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/60 backdrop-blur-sm">
-      <div className="w-full max-w-lg glass-card rounded-t-3xl p-6 pb-10 animate-fade-up border-t border-border/50 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-background/60 backdrop-blur-sm">
+      <div className="w-full max-w-lg glass-card rounded-t-3xl p-6 pb-28 animate-fade-up border-t border-border/50 max-h-[95vh] overflow-y-auto">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2">
             {(step === "tryon" || step === "generate") && (
