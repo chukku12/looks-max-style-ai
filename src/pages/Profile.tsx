@@ -454,6 +454,15 @@ const Profile = () => {
         {user && <StyleProfileSection userId={user.id} />}
       </div>
 
+      {/* Rating History */}
+      <div className="mb-6">
+        <h3 className="font-display text-lg font-bold mb-3 flex items-center gap-2">
+          <Star className="w-4 h-4 text-primary" />
+          Outfit <span className="text-gold-gradient">Ratings</span>
+        </h3>
+        {user && <RatingHistorySection userId={user.id} />}
+      </div>
+
       {/* Premium Banner */}
       <div className="bg-gold-gradient rounded-2xl p-5 mb-6 shadow-gold">
         <div className="flex items-center gap-3">
