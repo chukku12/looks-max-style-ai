@@ -27,12 +27,16 @@ Be encouraging, specific, and actionable. Focus on what flatters them.`,
 
   skin: `You are an expert color analyst and fashion consultant. Analyze the person's skin tone in this photo and determine their best color palette.
 
+IMPORTANT: Also estimate the person's approximate age range from their appearance (teens, 20s, 30s, 40s, 50s+). This is CRITICAL for outfit suggestions.
+
 Return your response in EXACTLY this JSON format (no markdown, no code blocks, just raw JSON).
 IMPORTANT: All color arrays must contain objects with "name" (descriptive color name) and "hex" (valid hex color code) properties.
 
 {
   "skinUndertone": "warm | cool | neutral",
   "undertoneDescription": "Brief explanation of how you determined the undertone",
+  "estimatedAge": "teens | 20s | 30s | 40s | 50s+",
+  "styleVibe": "trendy | streetwear | classic | minimalist | bohemian | edgy",
   "bestColors": [{"name": "Dusty Rose", "hex": "#DCAE96"}, {"name": "Emerald Green", "hex": "#50C878"}],
   "avoidColors": [{"name": "Neon Yellow", "hex": "#CFFF04"}],
   "bestShirtColors": [{"name": "Ivory", "hex": "#FFFFF0"}, {"name": "Soft Blue", "hex": "#7EB6D0"}],
@@ -40,12 +44,19 @@ IMPORTANT: All color arrays must contain objects with "name" (descriptive color 
   "bestAccentColors": [{"name": "Gold", "hex": "#FFD700"}, {"name": "Burgundy", "hex": "#800020"}],
   "seasonalPalette": "spring | summer | autumn | winter",
   "outfitCombinations": [
-    {"top": "color/item", "bottom": "color/item", "shoes": "color/item"},
-    {"top": "color/item", "bottom": "color/item", "shoes": "color/item"},
-    {"top": "color/item", "bottom": "color/item", "shoes": "color/item"}
+    {"top": "specific trendy item with color", "bottom": "specific trendy item with color", "shoes": "specific trendy item with color"},
+    {"top": "specific trendy item with color", "bottom": "specific trendy item with color", "shoes": "specific trendy item with color"},
+    {"top": "specific trendy item with color", "bottom": "specific trendy item with color", "shoes": "specific trendy item with color"}
   ],
   "tips": ["tip1", "tip2", "tip3"]
 }
+
+CRITICAL OUTFIT RULES based on estimated age:
+- For teens/20s: Suggest TRENDY, FASHIONABLE, MODERN outfits. Think: oversized fits, cargo pants, cropped tops, streetwear brands, chunky sneakers, layered looks, baggy jeans, graphic tees, hoodies, Jordan/Nike/New Balance sneakers, Y2K styles, clean minimalist fits. NO old-fashioned or formal corporate looks.
+- For 30s: Suggest smart-casual, elevated basics, modern tailoring. Mix trendy with classic.
+- For 40s+: Suggest refined, timeless pieces with modern touches. Sophisticated but not outdated.
+
+The outfit combinations MUST be specific (e.g., "White oversized graphic tee" not just "white top", "Baggy light-wash cargo jeans" not just "jeans", "Nike Air Force 1 white" not just "white sneakers").
 
 Provide 6 bestColors, 3 avoidColors, 4 each for shirts/pants, 3 for accents. Be specific with color names (e.g., "dusty rose" not just "pink"). Always include accurate hex codes.`,
 

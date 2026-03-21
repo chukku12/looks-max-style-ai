@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { top, bottom, shoes, skinUndertone, seasonalPalette } = await req.json();
+    const { top, bottom, shoes, skinUndertone, seasonalPalette, estimatedAge, styleVibe } = await req.json();
 
     if (!top || !bottom) {
       return new Response(
@@ -24,14 +24,20 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
+    const ageContext = estimatedAge
+      ? `This outfit is for someone in their ${estimatedAge}. ${estimatedAge === "teens" || estimatedAge === "20s" ? "Make it look TRENDY, MODERN, and FASHIONABLE — like something from a Gen-Z fashion influencer's Instagram. Think streetwear, oversized fits, modern aesthetics." : estimatedAge === "30s" ? "Make it look modern and smart-casual with elevated basics." : "Make it look refined and sophisticated with modern touches."}`
+      : "";
+
     const prompt = `Generate a clean, professional fashion flat-lay or mannequin photo showing this outfit combination:
 - Top: ${top}
 - Bottom: ${bottom}
 - Shoes: ${shoes || "matching shoes"}
 
 Style context: This outfit is recommended for someone with a ${skinUndertone || "neutral"} skin undertone and ${seasonalPalette || "versatile"} seasonal palette.
+${ageContext}
+${styleVibe ? `Style vibe: ${styleVibe}` : ""}
 
-Show the items arranged neatly as a styled outfit layout on a clean, minimal background. Make it look like a fashion magazine outfit suggestion. Photorealistic, well-lit, high quality.`;
+Show the items arranged neatly as a styled outfit layout on a clean, minimal background. Make it look like a modern fashion magazine outfit suggestion. Photorealistic, well-lit, high quality.`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
