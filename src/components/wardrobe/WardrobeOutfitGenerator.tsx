@@ -14,6 +14,17 @@ const occasions = [
   { id: "gym", label: "Gym", emoji: "💪" },
 ];
 
+const styleVibes = [
+  { id: "trendy", label: "Trendy", emoji: "🔥" },
+  { id: "streetwear", label: "Streetwear", emoji: "🛹" },
+  { id: "minimalist", label: "Minimalist", emoji: "✨" },
+  { id: "classic", label: "Classic", emoji: "👔" },
+  { id: "edgy", label: "Edgy", emoji: "⚡" },
+  { id: "sporty", label: "Sporty", emoji: "🏃" },
+  { id: "bohemian", label: "Bohemian", emoji: "🌸" },
+  { id: "elegant", label: "Elegant", emoji: "💎" },
+];
+
 interface Props {
   items: WardrobeItem[];
   onClose: () => void;
