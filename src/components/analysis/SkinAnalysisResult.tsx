@@ -57,12 +57,16 @@ const OutfitComboCard = ({
   index,
   skinUndertone,
   seasonalPalette,
+  estimatedAge,
+  styleVibe,
   originalImage,
 }: {
   combo: OutfitCombo;
   index: number;
   skinUndertone: string;
   seasonalPalette: string;
+  estimatedAge?: string;
+  styleVibe?: string;
   originalImage?: string;
 }) => {
   const [visualizeUrl, setVisualizeUrl] = useState<string | null>(null);
