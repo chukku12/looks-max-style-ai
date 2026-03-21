@@ -38,12 +38,15 @@ serve(async (req) => {
       if (user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("body_shape, body_description, shoulder_width, waist_proportion, height_estimate, skin_undertone, skin_description, seasonal_palette, face_shape, best_colors, avoid_colors, best_styles, avoid_styles")
+          .select("body_shape, body_description, shoulder_width, waist_proportion, height_estimate, skin_undertone, skin_description, seasonal_palette, face_shape, best_colors, avoid_colors, best_styles, avoid_styles, gender, age_range, style_preference")
           .eq("id", user.id)
           .single();
         
         if (profile) {
           const parts: string[] = [];
+          if (profile.gender) parts.push(`Gender: ${profile.gender}.`);
+          if (profile.age_range) parts.push(`Age range: ${profile.age_range}. ${profile.age_range === "teens" || profile.age_range === "18-24" ? "IMPORTANT: Suggest TRENDY, MODERN, GEN-Z fashion — streetwear, oversized fits, chunky sneakers, layered looks. NO old-fashioned or corporate styles." : profile.age_range === "25-30" ? "Suggest modern, trendy-casual styles with elevated basics." : ""}`);
+          if (profile.style_preference) parts.push(`Preferred styles: ${(profile.style_preference as string[]).join(", ")}. ALWAYS match outfit suggestions to these style preferences.`);
           if (profile.body_shape) parts.push(`Body shape: ${profile.body_shape} (${profile.body_description || ""}). Shoulders: ${profile.shoulder_width || "unknown"}, Waist: ${profile.waist_proportion || "unknown"}, Height: ${profile.height_estimate || "unknown"}.`);
           if (profile.skin_undertone) parts.push(`Skin undertone: ${profile.skin_undertone}. ${profile.skin_description || ""}`);
           if (profile.seasonal_palette) parts.push(`Seasonal palette: ${profile.seasonal_palette}.`);
