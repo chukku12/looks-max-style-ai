@@ -51,6 +51,11 @@ serve(async (req) => {
           if (profile.skin_undertone) parts.push(`Skin undertone: ${profile.skin_undertone}. ${profile.skin_description || ""}`);
           if (profile.seasonal_palette) parts.push(`Seasonal palette: ${profile.seasonal_palette}.`);
           if (profile.face_shape) parts.push(`Face shape: ${profile.face_shape}.`);
+          if (profile.face_analysis) {
+            const fa = profile.face_analysis as any;
+            if (fa.facialFeatures) parts.push(`Facial features: ${JSON.stringify(fa.facialFeatures)}.`);
+            if (fa.bestHairstyles) parts.push(`Recommended hairstyles: ${fa.bestHairstyles.map((s: any) => typeof s === "string" ? s : s.name).join(", ")}.`);
+          }
           if (profile.best_colors) parts.push(`Best colors: ${JSON.stringify(profile.best_colors)}.`);
           if (profile.avoid_colors) parts.push(`Colors to avoid: ${JSON.stringify(profile.avoid_colors)}.`);
           if (profile.best_styles) parts.push(`Best styles: ${(profile.best_styles as string[]).join(", ")}.`);
