@@ -49,6 +49,7 @@ const StyleProfileSection = ({ userId }: { userId: string }) => {
       skin_description: undefined,
       seasonal_palette: undefined,
       face_shape: undefined,
+      face_analysis: undefined,
       best_colors: undefined,
       avoid_colors: undefined,
       best_styles: undefined,
