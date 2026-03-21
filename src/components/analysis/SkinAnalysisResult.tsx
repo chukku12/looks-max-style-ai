@@ -89,6 +89,8 @@ const OutfitComboCard = ({
           shoes: combo.shoes,
           skinUndertone,
           seasonalPalette,
+          estimatedAge,
+          styleVibe,
         }),
       });
 
