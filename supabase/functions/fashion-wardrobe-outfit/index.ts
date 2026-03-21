@@ -76,63 +76,74 @@ serve(async (req) => {
     const month = new Date().getMonth();
     const season = month >= 2 && month <= 4 ? "Spring" : month >= 5 && month <= 7 ? "Summer" : month >= 8 && month <= 10 ? "Autumn/Fall" : "Winter";
 
+    const styleDesc = style_vibe ? `Style vibe requested: "${style_vibe}". ` : "";
+
     // Build the prompt — personalized if user photo is provided
     let textPrompt: string;
+
+    const strictRules = `
+CRITICAL RULES — YOU MUST FOLLOW THESE EXACTLY:
+1. You can ONLY pick items from the numbered list above. Do NOT invent, imagine, or suggest ANY clothing item that is not in this list.
+2. Refer to each item by its EXACT name as listed (e.g. "3. Black Slim Jeans").
+3. If the wardrobe is missing a category (e.g. no shoes), say "You're missing shoes — consider adding [type] to complete this look" but do NOT pretend an item exists.
+4. NEVER say "a white t-shirt" or "dark jeans" generically — always use the exact item name and number from the list.
+5. ${styleDesc}Match the "${style_vibe || "trendy"}" aesthetic when choosing which items to combine.
+6. Consider the current ${season} season for comfort and appropriateness.`;
 
     if (user_photo) {
       textPrompt = `You are an expert fashion stylist. First, carefully analyze this person's photo to determine:
 1. Their skin tone and undertone (warm, cool, neutral)
-2. Their body type and proportions (slim, athletic, average, curvy, plus-size)
+2. Their body type and proportions
 3. Their approximate age range
 4. Their hair color and overall vibe
 ${profileContext}
 
 Current season: ${season}
 
-The user has these items in their wardrobe:
+The user has EXACTLY these items in their wardrobe (and NOTHING else):
 
 ${wardrobeDesc}
 
-Create the BEST outfit combination for a "${occasion}" occasion using ONLY items from their wardrobe.
+Create the BEST outfit combination for a "${occasion}" occasion.
+${strictRules}
 
-Rules:
-- Pick specific items by name from the list above
+Additional rules:
 - Choose colors that COMPLEMENT their skin tone and undertone
 - Select cuts and styles that FLATTER their body type
-- Consider the current ${season} season for comfort and appropriateness
-- If a saved style profile is available, PRIORITIZE those preferences (best colors, best styles, avoid certain styles/colors)
-- Explain WHY this combination works for THEM specifically (skin tone, body type, season)
-- If they're missing key pieces, mention what would complete the look
+- If a saved style profile is available, PRIORITIZE those preferences
+- Explain WHY this combination works for THEM specifically
 - Keep the response concise (4-6 sentences)
 
 Format your response as:
 **Your Analysis:** [1 sentence about their skin tone & body type]
-**Outfit:** [list the specific items by name]
-**Why it works for you:** [personalized explanation referencing their features]
-**Styling tip:** [one actionable tip based on their body type/skin tone]`;
+**Outfit:** [list the EXACT item names with numbers from the wardrobe list]
+**Why it works for you:** [personalized explanation]
+**Styling tip:** [one actionable tip]
+**Missing pieces:** [if any key category is missing, suggest what to add — otherwise skip this]`;
     } else {
-      textPrompt = `You are a fashion stylist. The user has these items in their wardrobe:
+      textPrompt = `You are a fashion stylist.
+
+The user has EXACTLY these items in their wardrobe (and NOTHING else):
 
 ${wardrobeDesc}
 ${profileContext}
 
 Current season: ${season}
 
-Create the BEST outfit combination for a "${occasion}" occasion using ONLY items from their wardrobe.
+Create the BEST outfit combination for a "${occasion}" occasion.
+${strictRules}
 
-Rules:
-- Pick specific items by name from the list above
-- Consider the current ${season} season
-- If a saved style profile is available, PRIORITIZE those preferences (best colors, body type, styles to use/avoid)
+Additional rules:
+- If a saved style profile is available, PRIORITIZE those preferences
 - Explain WHY this combination works for the occasion
 - Suggest how to style/accessorize with what they have
-- If they're missing key pieces, mention what would complete the look
 - Keep the response concise (3-5 sentences)
 
 Format your response as:
-**Outfit:** [list the specific items]
+**Outfit:** [list the EXACT item names with numbers from the wardrobe list]
 **Why it works:** [explanation]
-**Styling tip:** [one actionable tip]`;
+**Styling tip:** [one actionable tip]
+**Missing pieces:** [if any key category is missing, suggest what to add — otherwise skip this]`;
     }
 
     // Build message content (with optional image)
