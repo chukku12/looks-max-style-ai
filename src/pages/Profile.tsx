@@ -190,9 +190,23 @@ const StyleProfileSection = ({ userId }: { userId: string }) => {
 const Profile = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const [personalInfo, setPersonalInfo] = useState<{ gender?: string; age_range?: string; style_preference?: string[] } | null>(null);
 
   const displayName = user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Style Explorer";
   const email = user?.email || "";
+
+  useEffect(() => {
+    if (user) {
+      supabase
+        .from("profiles")
+        .select("gender, age_range, style_preference")
+        .eq("id", user.id)
+        .single()
+        .then(({ data }) => {
+          if (data) setPersonalInfo(data as any);
+        });
+    }
+  }, [user]);
 
   const handleLogout = async () => {
     await signOut();
