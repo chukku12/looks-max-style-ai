@@ -14,11 +14,37 @@ const Auth = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session) navigate("/outfits");
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (session) {
+        if (event === "SIGNED_IN") {
+          // Check if profile has been set up (has age_range)
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("age_range, gender, style_preference")
+            .eq("id", session.user.id)
+            .single();
+          
+          if (!profile?.age_range || !profile?.gender) {
+            navigate("/profile-setup");
+          } else {
+            navigate("/outfits");
+          }
+        }
+      }
     });
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) navigate("/outfits");
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (session) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("age_range, gender")
+          .eq("id", session.user.id)
+          .single();
+        if (!profile?.age_range || !profile?.gender) {
+          navigate("/profile-setup");
+        } else {
+          navigate("/outfits");
+        }
+      }
     });
     return () => subscription.unsubscribe();
   }, [navigate]);

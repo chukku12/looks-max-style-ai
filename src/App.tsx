@@ -13,6 +13,7 @@ import Profile from "./pages/Profile";
 import Auth from "./pages/Auth";
 import Favourites from "./pages/Favourites";
 import ResetPassword from "./pages/ResetPassword";
+import ProfileSetup from "./pages/ProfileSetup";
 import StyleReport from "./pages/StyleReport";
 import AppLayout from "./components/AppLayout";
 import NotFound from "./pages/NotFound";
@@ -29,6 +30,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/profile-setup" element={<ProfileSetup />} />
           <Route element={<AppLayout />}>
             <Route path="/analyze" element={<Analyze />} />
             <Route path="/outfits" element={<Outfits />} />

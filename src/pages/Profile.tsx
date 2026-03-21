@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3, Sparkles, Trash2, Loader2, User, Palette, Gem } from "lucide-react";
+import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3, Sparkles, Trash2, Loader2, User, Palette, Gem, Edit2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchStyleProfile, saveStyleProfile, type StyleProfileData } from "@/hooks/useStyleProfile";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 const menuItems = [
@@ -189,9 +190,23 @@ const StyleProfileSection = ({ userId }: { userId: string }) => {
 const Profile = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const [personalInfo, setPersonalInfo] = useState<{ gender?: string; age_range?: string; style_preference?: string[] } | null>(null);
 
   const displayName = user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Style Explorer";
   const email = user?.email || "";
+
+  useEffect(() => {
+    if (user) {
+      supabase
+        .from("profiles")
+        .select("gender, age_range, style_preference")
+        .eq("id", user.id)
+        .single()
+        .then(({ data }) => {
+          if (data) setPersonalInfo(data as any);
+        });
+    }
+  }, [user]);
 
   const handleLogout = async () => {
     await signOut();
@@ -227,6 +242,43 @@ const Profile = () => {
           </div>
         ))}
       </div>
+
+      {/* Personal Info */}
+      {personalInfo && (personalInfo.gender || personalInfo.age_range) && (
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-display text-lg font-bold flex items-center gap-2">
+              <User className="w-4 h-4 text-primary" />
+              Personal <span className="text-gold-gradient">Info</span>
+            </h3>
+            <button
+              onClick={() => navigate("/profile-setup")}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-secondary text-secondary-foreground text-xs font-body font-medium hover:bg-surface-hover transition-colors"
+            >
+              <Edit2 className="w-3 h-3" /> Edit
+            </button>
+          </div>
+          <div className="glass-card rounded-2xl p-4">
+            <div className="flex flex-wrap gap-2">
+              {personalInfo.gender && (
+                <span className="px-3 py-1.5 rounded-xl bg-secondary text-secondary-foreground text-xs font-body font-medium capitalize">
+                  {personalInfo.gender}
+                </span>
+              )}
+              {personalInfo.age_range && (
+                <span className="px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-body font-medium">
+                  Age: {personalInfo.age_range}
+                </span>
+              )}
+              {personalInfo.style_preference?.map((s) => (
+                <span key={s} className="px-3 py-1.5 rounded-xl bg-accent/50 text-accent-foreground text-xs font-body font-medium capitalize">
+                  {s}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* AI Style Profile */}
       <div className="mb-6">
