@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import WardrobeAddModal from "@/components/wardrobe/WardrobeAddModal";
 import WardrobeOutfitGenerator from "@/components/wardrobe/WardrobeOutfitGenerator";
 
-const categories = ["All", "Tops", "Bottoms", "Shoes", "Accessories"];
+const categories = ["All", "Tops", "Bottoms", "Outerwear", "Dresses", "Shoes", "Bags", "Accessories"];
 
 export interface WardrobeItem {
   id: string;
