@@ -13,7 +13,7 @@ serve(async (req) => {
   }
 
   try {
-    const { occasion, wardrobe_items, user_photo } = await req.json();
+    const { occasion, style_vibe, wardrobe_items, user_photo } = await req.json();
     if (!occasion || !wardrobe_items?.length) {
       return new Response(
         JSON.stringify({ error: "Missing occasion or wardrobe items" }),
