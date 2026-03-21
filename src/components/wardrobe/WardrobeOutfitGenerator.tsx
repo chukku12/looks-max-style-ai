@@ -105,6 +105,7 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
       const { data, error } = await supabase.functions.invoke("fashion-wardrobe-outfit", {
         body: {
           occasion: selectedOccasion,
+          style_vibe: selectedStyle,
           user_photo: profilePhoto,
           wardrobe_items: selectedItems.map((i) => ({
             name: i.name,
