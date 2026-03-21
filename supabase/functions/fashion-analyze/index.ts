@@ -93,22 +93,71 @@ Return your response in EXACTLY this JSON format (no markdown, no code blocks, j
 
 Be encouraging but HONEST. A mediocre outfit should get mediocre scores. Reference specific items, colors, and fits you actually see in the photo. Generic feedback is unacceptable.`,
 
-  face: `You are an expert face shape analyst and grooming consultant. Analyze the face shape in this photo and provide personalized recommendations.
+  face: `You are an elite face shape analyst, celebrity hairstylist, and grooming consultant with deep expertise in facial geometry.
+
+Analyze the face in this photo with EXTREME PRECISION. Study:
+- Forehead width vs jawline width vs cheekbone width
+- Face length vs face width ratio
+- Jawline angle (sharp, rounded, pointed)
+- Chin shape (pointed, square, rounded, prominent)
+- Hairline shape (straight, widow's peak, receding, rounded)
+- Forehead height (short, average, tall)
+
+CRITICAL: Suggestions must be SPECIFIC, MODERN, and TRENDY. Reference actual style names a barber/stylist would recognize. Consider current 2024-2025 trends.
 
 Return your response in EXACTLY this JSON format (no markdown, no code blocks, just raw JSON):
 {
-  "faceShape": "oval | round | square | heart | oblong | diamond | triangle",
-  "faceShapeDescription": "Brief description of their face proportions",
-  "bestHairstyles": ["style1", "style2", "style3", "style4"],
-  "avoidHairstyles": ["style1", "style2"],
-  "bestGlassesShapes": ["shape1", "shape2", "shape3"],
-  "bestBeardStyles": ["style1", "style2", "style3"],
-  "bestAccessories": ["accessory1", "accessory2", "accessory3"],
-  "groomingTips": ["tip1", "tip2", "tip3"],
-  "tips": ["tip1", "tip2", "tip3"]
+  "faceShape": "oval | round | square | heart | oblong | diamond | triangle | rectangle | inverted-triangle",
+  "faceShapeDescription": "Detailed description mentioning forehead, cheekbones, jawline, chin specifically",
+  "faceShapeConfidence": "high | medium | low",
+  "facialFeatures": {
+    "foreheadWidth": "narrow | average | wide",
+    "foreheadHeight": "short | average | tall",
+    "cheekbones": "flat | average | prominent | high",
+    "jawline": "soft | average | angular | strong",
+    "chinShape": "pointed | rounded | square | prominent",
+    "hairlineType": "straight | widow's peak | rounded | receding | M-shaped"
+  },
+  "bestHairstyles": [
+    {"name": "Textured French Crop", "description": "Short sides with textured fringe adding width at top", "vibeTag": "trendy"},
+    {"name": "Mid Fade with Messy Top", "description": "Gradual fade with 3-4 inches tousled hair on top", "vibeTag": "casual"},
+    {"name": "Curtain Bangs", "description": "Center-parted longer fringe that frames the face", "vibeTag": "trendy"},
+    {"name": "Buzz Cut with Skin Fade", "description": "Ultra-clean low maintenance with sharp fade transitions", "vibeTag": "bold"},
+    {"name": "Slicked Back Undercut", "description": "Disconnected undercut with slicked back top", "vibeTag": "classic"},
+    {"name": "Messy Quiff", "description": "Volume-heavy front with textured movement", "vibeTag": "edgy"},
+    {"name": "Low Taper with Side Part", "description": "Classic gentleman cut with modern low taper", "vibeTag": "refined"},
+    {"name": "Wolf Cut", "description": "Shaggy layered mullet-inspired with face-framing layers", "vibeTag": "edgy"}
+  ],
+  "avoidHairstyles": [
+    {"name": "style name", "reason": "specific reason why this doesn't work for their face"}
+  ],
+  "bestGlassesShapes": [
+    {"name": "Aviator", "description": "Teardrop shape complements face proportions"},
+    {"name": "Round Wire Frame", "description": "Softens angular features"},
+    {"name": "Clubmaster", "description": "Adds definition to upper face"}
+  ],
+  "bestBeardStyles": [
+    {"name": "Designer Stubble", "description": "3-5mm even stubble adding jawline definition", "vibeTag": "casual"},
+    {"name": "Short Boxed Beard", "description": "Neatly shaped 1-2cm beard with defined lines", "vibeTag": "refined"},
+    {"name": "Goatee with Fade", "description": "Chin-focused beard that elongates the face", "vibeTag": "edgy"},
+    {"name": "Extended Goatee", "description": "Connected mustache and chin beard, sleek look", "vibeTag": "sharp"},
+    {"name": "Full Beard Medium", "description": "Well-groomed medium beard shaped for your jaw", "vibeTag": "masculine"},
+    {"name": "Anchor Beard", "description": "Pointed chin beard with thin mustache", "vibeTag": "refined"}
+  ],
+  "bestAccessories": ["specific accessory with why it works"],
+  "groomingTips": ["specific actionable grooming tip"],
+  "tips": ["specific styling tip for their exact face shape"]
 }
 
-Be encouraging and specific. If the person appears to be female, skip beard styles and focus on jewelry and hairstyles instead.`,
+RULES:
+- Provide exactly 8 hairstyles (diverse: clean to trendy to bold). Each MUST have name, description, vibeTag.
+- Provide 3-5 avoid hairstyles with clear reasons.
+- Provide exactly 6 beard styles if male, OR skip beards and add 6 jewelry/accessory suggestions if female.
+- Provide at least 3 glasses shapes with descriptions.
+- vibeTag must be one of: clean, trendy, casual, bold, edgy, classic, refined, sharp, romantic, masculine
+- Reference actual cut names a barber would know.
+- Consider current trends: textured crops, mid fades, curtain bangs, wolf cuts, mullet revivals.
+- Tailor EVERY suggestion to their specific face shape and proportions.`,
 };
 
 serve(async (req) => {
