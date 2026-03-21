@@ -243,6 +243,43 @@ const Profile = () => {
         ))}
       </div>
 
+      {/* Personal Info */}
+      {personalInfo && (personalInfo.gender || personalInfo.age_range) && (
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="font-display text-lg font-bold flex items-center gap-2">
+              <User className="w-4 h-4 text-primary" />
+              Personal <span className="text-gold-gradient">Info</span>
+            </h3>
+            <button
+              onClick={() => navigate("/profile-setup")}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-secondary text-secondary-foreground text-xs font-body font-medium hover:bg-surface-hover transition-colors"
+            >
+              <Edit2 className="w-3 h-3" /> Edit
+            </button>
+          </div>
+          <div className="glass-card rounded-2xl p-4">
+            <div className="flex flex-wrap gap-2">
+              {personalInfo.gender && (
+                <span className="px-3 py-1.5 rounded-xl bg-secondary text-secondary-foreground text-xs font-body font-medium capitalize">
+                  {personalInfo.gender}
+                </span>
+              )}
+              {personalInfo.age_range && (
+                <span className="px-3 py-1.5 rounded-xl bg-primary/10 text-primary text-xs font-body font-medium">
+                  Age: {personalInfo.age_range}
+                </span>
+              )}
+              {personalInfo.style_preference?.map((s) => (
+                <span key={s} className="px-3 py-1.5 rounded-xl bg-accent/50 text-accent-foreground text-xs font-body font-medium capitalize">
+                  {s}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* AI Style Profile */}
       <div className="mb-6">
         <h3 className="font-display text-lg font-bold mb-3 flex items-center gap-2">
