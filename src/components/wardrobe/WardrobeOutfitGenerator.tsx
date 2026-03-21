@@ -40,6 +40,7 @@ type Step = "photo" | "generate" | "tryon";
 const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
   const { user } = useAuth();
   const [selectedOccasion, setSelectedOccasion] = useState("casual");
+  const [selectedStyle, setSelectedStyle] = useState("trendy");
   const [isGenerating, setIsGenerating] = useState(false);
   const [result, setResult] = useState<GeneratedResult | null>(null);
   const [savingFav, setSavingFav] = useState(false);
