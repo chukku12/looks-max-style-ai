@@ -397,7 +397,27 @@ const WardrobeOutfitGenerator = ({ items, onClose }: Props) => {
               ))}
             </div>
 
-            {/* Item Selector */}
+            {/* Style Vibe Selector */}
+            <div className="mb-4">
+              <p className="text-sm font-body font-semibold text-foreground mb-2">Style Vibe</p>
+              <div className="flex gap-2 overflow-x-auto pb-3 scrollbar-hide">
+                {styleVibes.map((sv) => (
+                  <button
+                    key={sv.id}
+                    onClick={() => setSelectedStyle(sv.id)}
+                    className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl whitespace-nowrap text-sm font-body font-medium transition-all ${
+                      selectedStyle === sv.id
+                        ? "bg-gold-gradient text-primary-foreground shadow-gold"
+                        : "bg-secondary text-secondary-foreground hover:bg-surface-hover"
+                    }`}
+                  >
+                    <span>{sv.emoji}</span>
+                    {sv.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-sm font-body font-semibold text-foreground">
