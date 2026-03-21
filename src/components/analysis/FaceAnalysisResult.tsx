@@ -444,7 +444,21 @@ const FaceAnalysisResult = ({ result, originalImage }: FaceAnalysisResultProps) 
           onClick={async () => {
             if (!user) return;
             setSaving(true);
-            const success = await saveStyleProfile(user.id, { face_shape: result.faceShape });
+            const success = await saveStyleProfile(user.id, {
+              face_shape: result.faceShape,
+              face_analysis: {
+                faceShapeDescription: result.faceShapeDescription,
+                faceShapeConfidence: result.faceShapeConfidence,
+                facialFeatures: result.facialFeatures,
+                bestHairstyles: result.bestHairstyles,
+                avoidHairstyles: result.avoidHairstyles,
+                bestGlassesShapes: result.bestGlassesShapes,
+                bestBeardStyles: result.bestBeardStyles,
+                bestAccessories: result.bestAccessories,
+                groomingTips: result.groomingTips,
+                tips: result.tips,
+              },
+            });
             setSaving(false);
             if (success) setSaved(true);
           }}

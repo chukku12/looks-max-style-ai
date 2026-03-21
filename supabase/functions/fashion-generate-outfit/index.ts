@@ -39,7 +39,7 @@ serve(async (req) => {
       if (user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("body_shape, body_description, shoulder_width, waist_proportion, height_estimate, skin_undertone, skin_description, seasonal_palette, face_shape, best_colors, avoid_colors, best_styles, avoid_styles, gender, age_range, style_preference")
+          .select("body_shape, body_description, shoulder_width, waist_proportion, height_estimate, skin_undertone, skin_description, seasonal_palette, face_shape, face_analysis, best_colors, avoid_colors, best_styles, avoid_styles, gender, age_range, style_preference")
           .eq("id", user.id)
           .single();
         
@@ -52,6 +52,11 @@ serve(async (req) => {
           if (profile.skin_undertone) parts.push(`Skin undertone: ${profile.skin_undertone}. ${profile.skin_description || ""}`);
           if (profile.seasonal_palette) parts.push(`Seasonal palette: ${profile.seasonal_palette}.`);
           if (profile.face_shape) parts.push(`Face shape: ${profile.face_shape}.`);
+          if (profile.face_analysis) {
+            const fa = profile.face_analysis as any;
+            if (fa.facialFeatures) parts.push(`Facial features: ${JSON.stringify(fa.facialFeatures)}.`);
+            if (fa.bestHairstyles) parts.push(`Recommended hairstyles: ${fa.bestHairstyles.map((s: any) => typeof s === "string" ? s : s.name).join(", ")}.`);
+          }
           if (profile.best_colors) parts.push(`Best colors: ${JSON.stringify(profile.best_colors)}.`);
           if (profile.avoid_colors) parts.push(`Colors to avoid: ${JSON.stringify(profile.avoid_colors)}.`);
           if (profile.best_styles) parts.push(`Best styles: ${(profile.best_styles as string[]).join(", ")}.`);
