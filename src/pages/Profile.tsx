@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3, Sparkles, Trash2, Loader2, User, Palette, Gem, Edit2 } from "lucide-react";
+import { Crown, ChevronRight, Settings, Bell, Shield, HelpCircle, LogOut, BarChart3, Sparkles, Trash2, Loader2, User, Palette, Gem, Edit2, Star, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { fetchStyleProfile, saveStyleProfile, type StyleProfileData } from "@/hooks/useStyleProfile";
 import { supabase } from "@/integrations/supabase/client";
