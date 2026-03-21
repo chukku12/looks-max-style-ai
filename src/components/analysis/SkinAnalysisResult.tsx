@@ -19,6 +19,8 @@ interface SkinAnalysisResultProps {
   result: {
     skinUndertone: string;
     undertoneDescription: string;
+    estimatedAge?: string;
+    styleVibe?: string;
     bestColors: ColorItem[];
     avoidColors: ColorItem[];
     bestShirtColors: ColorItem[];
