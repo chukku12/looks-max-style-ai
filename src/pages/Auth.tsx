@@ -5,6 +5,13 @@ import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 import { Mail, Lock, User, ArrowRight, Loader2 } from "lucide-react";
 
+const safeNext = (): string | null => {
+  const raw = new URLSearchParams(window.location.search).get("next");
+  if (!raw) return null;
+  if (!raw.startsWith("/") || raw.startsWith("//")) return null;
+  return raw;
+};
+
 const Auth = () => {
   const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
   const [email, setEmail] = useState("");
@@ -14,37 +21,32 @@ const Auth = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const goAfterAuth = async (userId: string) => {
+      const next = safeNext();
+      if (next) {
+        window.location.href = next;
+        return;
+      }
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("age_range, gender, style_preference")
+        .eq("id", userId)
+        .single();
+
+      if (!profile?.age_range || !profile?.gender) {
+        navigate("/profile-setup");
+      } else {
+        navigate("/outfits");
+      }
+    };
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session) {
-        if (event === "SIGNED_IN") {
-          // Check if profile has been set up (has age_range)
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("age_range, gender, style_preference")
-            .eq("id", session.user.id)
-            .single();
-          
-          if (!profile?.age_range || !profile?.gender) {
-            navigate("/profile-setup");
-          } else {
-            navigate("/outfits");
-          }
-        }
+      if (session && event === "SIGNED_IN") {
+        await goAfterAuth(session.user.id);
       }
     });
     supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (session) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("age_range, gender")
-          .eq("id", session.user.id)
-          .single();
-        if (!profile?.age_range || !profile?.gender) {
-          navigate("/profile-setup");
-        } else {
-          navigate("/outfits");
-        }
-      }
+      if (session) await goAfterAuth(session.user.id);
     });
     return () => subscription.unsubscribe();
   }, [navigate]);
@@ -71,7 +73,7 @@ const Auth = () => {
           password,
           options: {
             data: { display_name: displayName },
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: `${window.location.origin}${safeNext() ?? ""}`,
           },
         });
         if (error) throw error;
@@ -173,7 +175,7 @@ const Auth = () => {
               type="button"
               onClick={async () => {
                 const { error } = await lovable.auth.signInWithOAuth("google", {
-                  redirect_uri: window.location.origin,
+                  redirect_uri: `${window.location.origin}${safeNext() ?? ""}`,
                 });
                 if (error) toast.error(error.message || "Google sign-in failed");
               }}
