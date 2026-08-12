@@ -73,7 +73,7 @@ const Auth = () => {
           password,
           options: {
             data: { display_name: displayName },
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: `${window.location.origin}${safeNext() ?? ""}`,
           },
         });
         if (error) throw error;
@@ -175,7 +175,7 @@ const Auth = () => {
               type="button"
               onClick={async () => {
                 const { error } = await lovable.auth.signInWithOAuth("google", {
-                  redirect_uri: window.location.origin,
+                  redirect_uri: `${window.location.origin}${safeNext() ?? ""}`,
                 });
                 if (error) toast.error(error.message || "Google sign-in failed");
               }}
