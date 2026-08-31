@@ -1,0 +1,272 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-api-key, x-public-key",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+const sha256 = async (value: string) => {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+};
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY")!;
+
+const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+
+async function callAI(body: unknown) {
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    console.error("AI gateway error", res.status, text);
+    if (res.status === 429) throw new Error("rate_limited");
+    if (res.status === 402) throw new Error("ai_credits_exhausted");
+    throw new Error("ai_failed");
+  }
+  return await res.json();
+}
+
+/** Resolve the calling merchant from either a secret API key or a publishable widget key. */
+async function resolveKey(req: Request) {
+  const secret = req.headers.get("x-api-key");
+  const pub = req.headers.get("x-public-key");
+  let query = admin.from("api_keys").select("id, merchant_id, store_id, revoked").limit(1);
+  if (secret) query = query.eq("key_hash", await sha256(secret));
+  else if (pub) query = query.eq("public_key", pub);
+  else return null;
+  const { data } = await query.maybeSingle();
+  if (!data || data.revoked) return null;
+  admin.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id).then();
+  return data as { id: string; merchant_id: string; store_id: string };
+}
+
+async function featureEnabled(storeId: string, featureId: string) {
+  const { data } = await admin
+    .from("merchant_features")
+    .select("enabled, config")
+    .eq("store_id", storeId)
+    .eq("feature_id", featureId)
+    .maybeSingle();
+  return data?.enabled ? data : null;
+}
+
+/** Shopper identity comes from the platform session (never from the merchant site). */
+async function resolveShopper(req: Request) {
+  const auth = req.headers.get("authorization");
+  if (!auth) return null;
+  const { data } = await admin.auth.getUser(auth.replace("Bearer ", ""));
+  return data.user ?? null;
+}
+
+async function shopperPhoto(userId: string) {
+  const { data: profile } = await admin
+    .from("tryon_profiles")
+    .select("id, photo_path")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!profile?.photo_path) return null;
+  const { data: file } = await admin.storage.from("tryon-photos").download(profile.photo_path);
+  if (!file) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return { profileId: profile.id, dataUrl: `data:${file.type || "image/jpeg"};base64,${btoa(binary)}` };
+}
+
+async function generateTryOn(personDataUrl: string, productImage: string, productName?: string) {
+  const data = await callAI({
+    model: "google/gemini-2.5-flash-image",
+    messages: [
+      {
+        role: "user",
+        content: [
+          {
+            type: "text",
+            text: `Edit the first photo (the shopper) so they are wearing the garment shown in the second image${
+              productName ? ` ("${productName}")` : ""
+            }.
+Keep the shopper's face, body shape, skin tone, pose, background and lighting EXACTLY the same.
+Replace only the relevant clothing. Match the garment's exact colour, pattern, texture, cut and length.
+The result must look like a real photograph.`,
+          },
+          { type: "image_url", image_url: { url: personDataUrl } },
+          { type: "image_url", image_url: { url: productImage } },
+        ],
+      },
+    ],
+    modalities: ["image", "text"],
+  });
+  const image = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if (!image) throw new Error("no_image");
+  return image as string;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const url = new URL(req.url);
+    const action = url.pathname.split("/").filter(Boolean).pop();
+    const body = await req.json().catch(() => ({}));
+
+    const key = await resolveKey(req);
+    if (!key) return json({ error: "Invalid or missing API key" }, 401);
+
+    // Public config lookup for the widget bootstrap.
+    if (action === "config") {
+      const { data: features } = await admin
+        .from("merchant_features")
+        .select("feature_id, enabled, config, ai_features(name, credit_cost, status)")
+        .eq("store_id", key.store_id)
+        .eq("enabled", true);
+      const { data: store } = await admin
+        .from("stores")
+        .select("id, name")
+        .eq("id", key.store_id)
+        .maybeSingle();
+      return json({ store, features: features ?? [] });
+    }
+
+    const featureId = action === "battle" ? "outfit_battle" : "virtual_try_on";
+    const enabled = await featureEnabled(key.store_id, featureId);
+    if (!enabled) return json({ error: `Feature ${featureId} is not enabled for this store` }, 403);
+
+    const shopper = await resolveShopper(req);
+    if (!shopper) return json({ error: "Shopper is not signed in to a Try-On Profile" }, 401);
+
+    const photo = await shopperPhoto(shopper.id);
+    if (!photo) return json({ error: "no_tryon_photo" }, 428);
+
+    const started = Date.now();
+
+    if (action === "try-on") {
+      if (!body.product_image) return json({ error: "product_image is required" }, 400);
+      const result = await generateTryOn(photo.dataUrl, body.product_image, body.product_name);
+
+      const { error: spendError } = await admin.rpc("spend_credits", {
+        _merchant_id: key.merchant_id,
+        _store_id: key.store_id,
+        _feature_id: featureId,
+        _metadata: { product_name: body.product_name ?? null, latency_ms: Date.now() - started },
+      });
+      if (spendError) return json({ error: "insufficient_credits" }, 402);
+
+      const { data: row } = await admin
+        .from("tryon_generations")
+        .insert({
+          profile_id: photo.profileId,
+          user_id: shopper.id,
+          store_id: key.store_id,
+          product_name: body.product_name ?? null,
+          product_image_url: body.product_image.slice(0, 2000),
+          result_image_url: result,
+        })
+        .select("id")
+        .maybeSingle();
+
+      return json({ id: row?.id, image: result });
+    }
+
+    if (action === "battle") {
+      const { product_a, product_b, occasion } = body;
+      if (!product_a || !product_b) return json({ error: "product_a and product_b are required" }, 400);
+
+      const [lookA, lookB] = await Promise.all([
+        generateTryOn(photo.dataUrl, product_a.image, product_a.name),
+        generateTryOn(photo.dataUrl, product_b.image, product_b.name),
+      ]);
+
+      const judged = await callAI({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: `You are a brutally honest fashion judge. The same person is wearing Outfit A and Outfit B.
+${occasion ? `Occasion: ${occasion}. Judge suitability for this occasion.` : ""}
+Judge fit, proportions, colour harmony with their complexion, style and overall suitability.
+Use decimal scores out of 10 and avoid middle-of-the-road scoring. You MUST call suggest_winner.`,
+              },
+              { type: "image_url", image_url: { url: lookA } },
+              { type: "image_url", image_url: { url: lookB } },
+            ],
+          },
+        ],
+        tools: [
+          {
+            type: "function",
+            function: {
+              name: "suggest_winner",
+              description: "Declare the winner with scores and reasoning.",
+              parameters: {
+                type: "object",
+                properties: {
+                  winner: { type: "string", enum: ["A", "B"] },
+                  scoreA: { type: "number" },
+                  scoreB: { type: "number" },
+                  reasoning: { type: "string" },
+                },
+                required: ["winner", "scoreA", "scoreB", "reasoning"],
+                additionalProperties: false,
+              },
+            },
+          },
+        ],
+        tool_choice: { type: "function", function: { name: "suggest_winner" } },
+      });
+
+      const args = judged.choices?.[0]?.message?.tool_calls?.[0]?.function?.arguments;
+      if (!args) throw new Error("no_verdict");
+      const verdict = JSON.parse(args);
+
+      const { error: spendError } = await admin.rpc("spend_credits", {
+        _merchant_id: key.merchant_id,
+        _store_id: key.store_id,
+        _feature_id: featureId,
+        _metadata: { occasion: occasion ?? null, latency_ms: Date.now() - started },
+      });
+      if (spendError) return json({ error: "insufficient_credits" }, 402);
+
+      await admin.from("outfit_battles").insert({
+        user_id: shopper.id,
+        store_id: key.store_id,
+        occasion: occasion ?? null,
+        image_a: lookA,
+        image_b: lookB,
+        winner: verdict.winner,
+        score_a: verdict.scoreA,
+        score_b: verdict.scoreB,
+        reasoning: verdict.reasoning,
+      });
+
+      return json({ ...verdict, lookA, lookB });
+    }
+
+    return json({ error: "Unknown endpoint" }, 404);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "unknown_error";
+    console.error("platform-api error:", message);
+    const status = message === "rate_limited" ? 429 : message === "ai_credits_exhausted" ? 402 : 500;
+    return json({ error: message }, status);
+  }
+});

@@ -10,10 +10,299 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.4"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
+      ai_features: {
+        Row: {
+          api_endpoint: string | null
+          created_at: string
+          credit_cost: number
+          default_config: Json
+          description: string
+          feature_id: string
+          icon: string | null
+          name: string
+          sort_order: number
+          status: string
+          widget_component: string | null
+        }
+        Insert: {
+          api_endpoint?: string | null
+          created_at?: string
+          credit_cost?: number
+          default_config?: Json
+          description: string
+          feature_id: string
+          icon?: string | null
+          name: string
+          sort_order?: number
+          status?: string
+          widget_component?: string | null
+        }
+        Update: {
+          api_endpoint?: string | null
+          created_at?: string
+          credit_cost?: number
+          default_config?: Json
+          description?: string
+          feature_id?: string
+          icon?: string | null
+          name?: string
+          sort_order?: number
+          status?: string
+          widget_component?: string | null
+        }
+        Relationships: []
+      }
+      api_keys: {
+        Row: {
+          created_at: string
+          id: string
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          merchant_id: string
+          name: string
+          public_key: string | null
+          revoked: boolean
+          store_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          merchant_id: string
+          name?: string
+          public_key?: string | null
+          revoked?: boolean
+          store_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          merchant_id?: string
+          name?: string
+          public_key?: string | null
+          revoked?: boolean
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_keys_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "api_keys_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string | null
+          feature_id: string | null
+          id: string
+          merchant_id: string
+          type: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description?: string | null
+          feature_id?: string | null
+          id?: string
+          merchant_id: string
+          type: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          feature_id?: string | null
+          id?: string
+          merchant_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_transactions_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_wallets: {
+        Row: {
+          balance: number
+          low_balance_threshold: number
+          merchant_id: string
+          updated_at: string
+        }
+        Insert: {
+          balance?: number
+          low_balance_threshold?: number
+          merchant_id: string
+          updated_at?: string
+        }
+        Update: {
+          balance?: number
+          low_balance_threshold?: number
+          merchant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_wallets_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: true
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchant_features: {
+        Row: {
+          config: Json
+          created_at: string
+          enabled: boolean
+          feature_id: string
+          id: string
+          merchant_id: string
+          store_id: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          enabled?: boolean
+          feature_id: string
+          id?: string
+          merchant_id: string
+          store_id: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          enabled?: boolean
+          feature_id?: string
+          id?: string
+          merchant_id?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_features_feature_id_fkey"
+            columns: ["feature_id"]
+            isOneToOne: false
+            referencedRelation: "ai_features"
+            referencedColumns: ["feature_id"]
+          },
+          {
+            foreignKeyName: "merchant_features_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_features_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchants: {
+        Row: {
+          company_name: string
+          contact_email: string | null
+          created_at: string
+          id: string
+          owner_id: string
+        }
+        Insert: {
+          company_name: string
+          contact_email?: string | null
+          created_at?: string
+          id?: string
+          owner_id: string
+        }
+        Update: {
+          company_name?: string
+          contact_email?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      outfit_battles: {
+        Row: {
+          created_at: string
+          id: string
+          image_a: string | null
+          image_b: string | null
+          occasion: string | null
+          reasoning: string | null
+          score_a: number | null
+          score_b: number | null
+          store_id: string | null
+          user_id: string | null
+          winner: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          image_a?: string | null
+          image_b?: string | null
+          occasion?: string | null
+          reasoning?: string | null
+          score_a?: number | null
+          score_b?: number | null
+          store_id?: string | null
+          user_id?: string | null
+          winner?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_a?: string | null
+          image_b?: string | null
+          occasion?: string | null
+          reasoning?: string | null
+          score_a?: number | null
+          score_b?: number | null
+          store_id?: string | null
+          user_id?: string | null
+          winner?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outfit_battles_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       outfit_favourites: {
         Row: {
           created_at: string
@@ -161,6 +450,44 @@ export type Database = {
         }
         Relationships: []
       }
+      stores: {
+        Row: {
+          created_at: string
+          domain: string | null
+          id: string
+          merchant_id: string
+          name: string
+          platform: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          domain?: string | null
+          id?: string
+          merchant_id: string
+          name: string
+          platform?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          domain?: string | null
+          id?: string
+          merchant_id?: string
+          name?: string
+          platform?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stores_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       style_reports: {
         Row: {
           created_at: string
@@ -184,6 +511,168 @@ export type Database = {
           week_start?: string
         }
         Relationships: []
+      }
+      tryon_generations: {
+        Row: {
+          created_at: string
+          id: string
+          product_image_url: string | null
+          product_name: string | null
+          profile_id: string | null
+          result_image_url: string | null
+          store_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          product_image_url?: string | null
+          product_name?: string | null
+          profile_id?: string | null
+          result_image_url?: string | null
+          store_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          product_image_url?: string | null
+          product_name?: string | null
+          profile_id?: string | null
+          result_image_url?: string | null
+          store_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tryon_generations_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "tryon_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tryon_generations_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tryon_profile_stores: {
+        Row: {
+          consented_at: string
+          id: string
+          profile_id: string
+          store_id: string
+        }
+        Insert: {
+          consented_at?: string
+          id?: string
+          profile_id: string
+          store_id: string
+        }
+        Update: {
+          consented_at?: string
+          id?: string
+          profile_id?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tryon_profile_stores_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "tryon_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tryon_profile_stores_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tryon_profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          id: string
+          photo_path: string | null
+          photo_updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          photo_path?: string | null
+          photo_updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          photo_path?: string | null
+          photo_updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      usage_events: {
+        Row: {
+          created_at: string
+          credits_used: number
+          feature_id: string
+          id: string
+          latency_ms: number | null
+          merchant_id: string
+          metadata: Json
+          status: string
+          store_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          credits_used?: number
+          feature_id: string
+          id?: string
+          latency_ms?: number | null
+          merchant_id: string
+          metadata?: Json
+          status?: string
+          store_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          credits_used?: number
+          feature_id?: string
+          id?: string
+          latency_ms?: number | null
+          merchant_id?: string
+          metadata?: Json
+          status?: string
+          store_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usage_events_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "usage_events_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wardrobe_items: {
         Row: {
@@ -215,12 +704,67 @@ export type Database = {
         }
         Relationships: []
       }
+      webhooks: {
+        Row: {
+          active: boolean
+          created_at: string
+          events: string[]
+          id: string
+          merchant_id: string
+          store_id: string | null
+          url: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          events?: string[]
+          id?: string
+          merchant_id: string
+          store_id?: string | null
+          url: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          events?: string[]
+          id?: string
+          merchant_id?: string
+          store_id?: string | null
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhooks_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "webhooks_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      owns_merchant: { Args: { _merchant_id: string }; Returns: boolean }
+      owns_store: { Args: { _store_id: string }; Returns: boolean }
+      spend_credits: {
+        Args: {
+          _feature_id: string
+          _merchant_id: string
+          _metadata?: Json
+          _store_id: string
+        }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never
