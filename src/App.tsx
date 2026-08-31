@@ -15,9 +15,24 @@ import Favourites from "./pages/Favourites";
 import ResetPassword from "./pages/ResetPassword";
 import ProfileSetup from "./pages/ProfileSetup";
 import StyleReport from "./pages/StyleReport";
+import Landing from "./pages/Landing";
+import WidgetApp from "./pages/WidgetApp";
+import TryOnProfilePage from "./pages/TryOnProfilePage";
+import DashboardLayout from "./components/dashboard/DashboardLayout";
+import Overview from "./pages/dashboard/Overview";
+import Stores from "./pages/dashboard/Stores";
+import Marketplace from "./pages/dashboard/Marketplace";
+import EnabledFeatures from "./pages/dashboard/EnabledFeatures";
+import Integration from "./pages/dashboard/Integration";
+import ApiKeys from "./pages/dashboard/ApiKeys";
+import Credits from "./pages/dashboard/Credits";
+import Analytics from "./pages/dashboard/Analytics";
+import Billing from "./pages/dashboard/Billing";
+import Settings from "./pages/dashboard/Settings";
 
 import AppLayout from "./components/AppLayout";
 import NotFound from "./pages/NotFound";
+
 
 const queryClient = new QueryClient();
 
