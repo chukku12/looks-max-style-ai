@@ -43,10 +43,28 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Index />} />
+          <Route path="/" element={<Landing />} />
+          <Route path="/app" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/profile-setup" element={<ProfileSetup />} />
+          <Route path="/try-on-profile" element={<TryOnProfilePage />} />
+          <Route path="/widget" element={<WidgetApp />} />
+
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<Overview />} />
+            <Route path="stores" element={<Stores />} />
+            <Route path="marketplace" element={<Marketplace />} />
+            <Route path="features" element={<EnabledFeatures />} />
+            <Route path="integration" element={<Integration />} />
+            <Route path="api" element={<ApiKeys />} />
+            <Route path="credits" element={<Credits />} />
+            <Route path="analytics" element={<Analytics />} />
+            <Route path="billing" element={<Billing />} />
+            <Route path="settings" element={<Settings />} />
+          </Route>
+
+
           
           <Route element={<AppLayout />}>
             <Route path="/analyze" element={<Analyze />} />
