@@ -25,6 +25,7 @@ import Catalog from "./pages/dashboard/Catalog";
 import Marketplace from "./pages/dashboard/Marketplace";
 import EnabledFeatures from "./pages/dashboard/EnabledFeatures";
 import Integration from "./pages/dashboard/Integration";
+import Guide from "./pages/dashboard/Guide";
 import ApiKeys from "./pages/dashboard/ApiKeys";
 import Credits from "./pages/dashboard/Credits";
 import Analytics from "./pages/dashboard/Analytics";
@@ -59,6 +60,7 @@ const App = () => (
             <Route path="marketplace" element={<Marketplace />} />
             <Route path="features" element={<EnabledFeatures />} />
             <Route path="integration" element={<Integration />} />
+            <Route path="guide" element={<Guide />} />
             <Route path="api" element={<ApiKeys />} />
             <Route path="credits" element={<Credits />} />
             <Route path="analytics" element={<Analytics />} />
