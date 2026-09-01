@@ -145,6 +145,22 @@ Deno.serve(async (req) => {
       return json({ store, features: features ?? [] });
     }
 
+    // Merchant catalog for widget product pickers.
+    if (action === "products") {
+      const search = typeof body.search === "string" ? body.search.trim() : "";
+      let q = admin
+        .from("products")
+        .select("id, title, image_url, product_url, price, currency, category")
+        .eq("store_id", key.store_id)
+        .eq("available", true)
+        .not("image_url", "is", null)
+        .order("updated_at", { ascending: false })
+        .limit(60);
+      if (search) q = q.ilike("title", `%${search}%`);
+      const { data: products } = await q;
+      return json({ products: products ?? [] });
+    }
+
     const featureId = action === "battle" ? "outfit_battle" : "virtual_try_on";
     const enabled = await featureEnabled(key.store_id, featureId);
     if (!enabled) return json({ error: `Feature ${featureId} is not enabled for this store` }, 403);
