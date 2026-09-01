@@ -27,7 +27,7 @@ const Stores = () => {
       .select("id")
       .single();
     if (error || !data) {
-      toast.error("Could not create store");
+      toast.error(error?.message ?? "Could not create store");
       setSaving(false);
       return;
     }
