@@ -169,6 +169,7 @@ async function feed(url: string): Promise<NormalisedProduct[]> {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let sourceId: string | null = null;
   try {
     const auth = req.headers.get("authorization");
     if (!auth) return json({ error: "Not signed in" }, 401);
@@ -178,6 +179,7 @@ Deno.serve(async (req) => {
 
     const { source_id } = await req.json().catch(() => ({}));
     if (!source_id) return json({ error: "source_id is required" }, 400);
+    sourceId = source_id as string;
 
     const { data: source } = await admin
       .from("catalog_sources")
@@ -248,12 +250,11 @@ Deno.serve(async (req) => {
   } catch (e) {
     const message = e instanceof Error ? e.message : "sync_failed";
     console.error("catalog-sync error:", message);
-    const body = await req.clone().json().catch(() => ({}));
-    if (body?.source_id) {
+    if (sourceId) {
       await admin
         .from("catalog_sources")
         .update({ status: "error", last_error: message })
-        .eq("id", body.source_id);
+        .eq("id", sourceId);
     }
     return json({ error: message }, 400);
   }
