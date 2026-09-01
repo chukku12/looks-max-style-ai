@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate, Navigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Store,
+  PackageSearch,
   Sparkles,
   ToggleRight,
   Code2,
@@ -23,6 +24,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 const nav = [
   { to: "/dashboard", end: true, icon: LayoutDashboard, label: "Overview" },
   { to: "/dashboard/stores", icon: Store, label: "Store Management" },
+  { to: "/dashboard/catalog", icon: PackageSearch, label: "Product Catalog" },
   { to: "/dashboard/marketplace", icon: Sparkles, label: "Feature Marketplace" },
   { to: "/dashboard/features", icon: ToggleRight, label: "Enabled Features" },
   { to: "/dashboard/integration", icon: Code2, label: "Product Integration" },

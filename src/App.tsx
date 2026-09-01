@@ -21,6 +21,7 @@ import TryOnProfilePage from "./pages/TryOnProfilePage";
 import DashboardLayout from "./components/dashboard/DashboardLayout";
 import Overview from "./pages/dashboard/Overview";
 import Stores from "./pages/dashboard/Stores";
+import Catalog from "./pages/dashboard/Catalog";
 import Marketplace from "./pages/dashboard/Marketplace";
 import EnabledFeatures from "./pages/dashboard/EnabledFeatures";
 import Integration from "./pages/dashboard/Integration";
@@ -54,6 +55,7 @@ const App = () => (
           <Route path="/dashboard" element={<DashboardLayout />}>
             <Route index element={<Overview />} />
             <Route path="stores" element={<Stores />} />
+            <Route path="catalog" element={<Catalog />} />
             <Route path="marketplace" element={<Marketplace />} />
             <Route path="features" element={<EnabledFeatures />} />
             <Route path="integration" element={<Integration />} />

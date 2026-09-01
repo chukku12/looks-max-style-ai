@@ -110,6 +110,63 @@ export type Database = {
           },
         ]
       }
+      catalog_sources: {
+        Row: {
+          config: Json
+          created_at: string
+          id: string
+          last_error: string | null
+          last_synced_at: string | null
+          merchant_id: string
+          name: string
+          product_count: number
+          status: string
+          store_id: string
+          type: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          merchant_id: string
+          name?: string
+          product_count?: number
+          status?: string
+          store_id: string
+          type?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          merchant_id?: string
+          name?: string
+          product_count?: number
+          status?: string
+          store_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "catalog_sources_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "catalog_sources_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       credit_transactions: {
         Row: {
           amount: number
@@ -374,6 +431,85 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      products: {
+        Row: {
+          available: boolean
+          category: string | null
+          created_at: string
+          currency: string
+          description: string | null
+          external_id: string | null
+          id: string
+          image_url: string | null
+          merchant_id: string
+          price: number | null
+          product_url: string | null
+          raw: Json
+          source_id: string | null
+          store_id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          available?: boolean
+          category?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          external_id?: string | null
+          id?: string
+          image_url?: string | null
+          merchant_id: string
+          price?: number | null
+          product_url?: string | null
+          raw?: Json
+          source_id?: string | null
+          store_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          available?: boolean
+          category?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          external_id?: string | null
+          id?: string
+          image_url?: string | null
+          merchant_id?: string
+          price?: number | null
+          product_url?: string | null
+          raw?: Json
+          source_id?: string | null
+          store_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "catalog_sources"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "products_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {

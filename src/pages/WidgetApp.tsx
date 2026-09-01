@@ -13,6 +13,87 @@ import { Loader2, Sparkles, Swords, X, Download } from "lucide-react";
 
 const occasions = ["Casual", "Office", "Date", "Party", "Wedding"];
 
+export interface CatalogProduct {
+  id: string;
+  title: string;
+  image_url: string;
+  product_url: string | null;
+  price: number | null;
+  currency: string;
+}
+
+/** Browse the merchant's connected catalog when the host page didn't pass a product. */
+const ProductPicker = ({
+  publicKey,
+  title,
+  selected,
+  onSelect,
+}: {
+  publicKey: string;
+  title: string;
+  selected: string[];
+  onSelect: (p: CatalogProduct) => void;
+}) => {
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${FUNCTIONS_BASE}/products`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-public-key": publicKey },
+          body: JSON.stringify({ search }),
+        });
+        const json = await res.json();
+        if (active) setProducts(res.ok ? json.products ?? [] : []);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [publicKey, search]);
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <Label>{title}</Label>
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products" />
+      </div>
+      {loading ? (
+        <div className="flex justify-center py-8">
+          <Loader2 className="h-5 w-5 animate-spin text-primary" />
+        </div>
+      ) : products.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          This store hasn't connected a product catalog yet.
+        </p>
+      ) : (
+        <div className="grid max-h-72 grid-cols-3 gap-2 overflow-y-auto">
+          {products.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => onSelect(p)}
+              className={`overflow-hidden rounded-lg border text-left ${
+                selected.includes(p.id) ? "border-primary ring-1 ring-primary" : "border-border"
+              }`}
+            >
+              <img src={p.image_url} alt={p.title} loading="lazy" className="aspect-[3/4] w-full object-cover" />
+              <div className="truncate p-1.5 text-[11px]">{p.title}</div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 /** Inline shopper auth so the widget works inside an iframe on the merchant's site. */
 const WidgetAuth = () => {
   const [email, setEmail] = useState("");
@@ -74,6 +155,10 @@ const WidgetApp = () => {
     [params]
   );
 
+  const [picked, setPicked] = useState<CatalogProduct | null>(null);
+  const [pickedA, setPickedA] = useState<CatalogProduct | null>(null);
+  const [pickedB, setPickedB] = useState<CatalogProduct | null>(null);
+
   const { photoUrl, loading: profileLoading, reload } = useTryOnProfile(user?.id);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -81,6 +166,10 @@ const WidgetApp = () => {
     winner: string; scoreA: number; scoreB: number; reasoning: string; lookA: string; lookB: string;
   }>(null);
   const [occasion, setOccasion] = useState<string | null>(null);
+
+  const activeProduct = picked ? { image: picked.image_url, name: picked.title } : product;
+  const activeA = pickedA ? { image: pickedA.image_url, name: pickedA.title } : productA;
+  const activeB = pickedB ? { image: pickedB.image_url, name: pickedB.title } : productB;
 
   useEffect(() => {
     document.body.style.background = "transparent";
@@ -105,7 +194,7 @@ const WidgetApp = () => {
   const runTryOn = async () => {
     setRunning(true);
     try {
-      const json = await call("try-on", { product_image: product.image, product_name: product.name });
+      const json = await call("try-on", { product_image: activeProduct.image, product_name: activeProduct.name });
       setResult(json.image);
     } catch (e) {
       toast.error(e instanceof Error ? humanize(e.message) : "Try-on failed");
@@ -116,7 +205,7 @@ const WidgetApp = () => {
   const runBattle = async () => {
     setRunning(true);
     try {
-      const json = await call("battle", { product_a: productA, product_b: productB, occasion });
+      const json = await call("battle", { product_a: activeA, product_b: activeB, occasion });
       setBattle(json);
     } catch (e) {
       toast.error(e instanceof Error ? humanize(e.message) : "Battle failed");
@@ -172,13 +261,24 @@ const WidgetApp = () => {
                 {result ? (
                   <img src={result} alt="Try-on result" className="aspect-[3/4] w-full rounded-lg object-cover" />
                 ) : (
-                  product.image && (
-                    <img src={product.image} alt={product.name} className="aspect-[3/4] w-full rounded-lg object-contain bg-secondary/40" />
+                  activeProduct.image && (
+                    <img src={activeProduct.image} alt={activeProduct.name} className="aspect-[3/4] w-full rounded-lg object-contain bg-secondary/40" />
                   )
                 )}
               </div>
+              {!product.image && (
+                <ProductPicker
+                  publicKey={publicKey}
+                  title="Choose a product to try on"
+                  selected={picked ? [picked.id] : []}
+                  onSelect={(p) => {
+                    setPicked(p);
+                    setResult(null);
+                  }}
+                />
+              )}
               <div className="flex gap-2">
-                <Button className="flex-1" onClick={runTryOn} disabled={running || !product.image}>
+                <Button className="flex-1" onClick={runTryOn} disabled={running || !activeProduct.image}>
                   {running ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                   {result ? "Regenerate" : "Try It On"}
                 </Button>
@@ -207,21 +307,35 @@ const WidgetApp = () => {
                 ))}
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <img src={battle?.lookA ?? productA.image} alt={productA.name} className="aspect-[3/4] w-full rounded-lg object-cover" />
-                <img src={battle?.lookB ?? productB.image} alt={productB.name} className="aspect-[3/4] w-full rounded-lg object-cover" />
+                <img src={battle?.lookA ?? activeA.image} alt={activeA.name} className="aspect-[3/4] w-full rounded-lg object-cover" />
+                <img src={battle?.lookB ?? activeB.image} alt={activeB.name} className="aspect-[3/4] w-full rounded-lg object-cover" />
               </div>
+              {(!productA.image || !productB.image) && (
+                <ProductPicker
+                  publicKey={publicKey}
+                  title="Pick two products to battle"
+                  selected={[pickedA?.id, pickedB?.id].filter(Boolean) as string[]}
+                  onSelect={(p) => {
+                    setBattle(null);
+                    if (pickedA?.id === p.id) setPickedA(null);
+                    else if (pickedB?.id === p.id) setPickedB(null);
+                    else if (!pickedA) setPickedA(p);
+                    else setPickedB(p);
+                  }}
+                />
+              )}
               {battle && (
                 <Card className="space-y-2 p-4">
                   <div className="font-display text-lg text-primary">
-                    Winner: {battle.winner === "A" ? productA.name : productB.name}
+                    Winner: {battle.winner === "A" ? activeA.name : activeB.name}
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    {productA.name} {battle.scoreA}/10 · {productB.name} {battle.scoreB}/10
+                    {activeA.name} {battle.scoreA}/10 · {activeB.name} {battle.scoreB}/10
                   </div>
                   <p className="text-sm">{battle.reasoning}</p>
                 </Card>
               )}
-              <Button className="w-full" onClick={runBattle} disabled={running || !productA.image || !productB.image}>
+              <Button className="w-full" onClick={runBattle} disabled={running || !activeA.image || !activeB.image}>
                 {running ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Swords className="mr-2 h-4 w-4" />}
                 {battle ? "Battle again" : "Start Battle"}
               </Button>
