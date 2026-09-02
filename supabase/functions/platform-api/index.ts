@@ -42,19 +42,26 @@ async function callAI(body: unknown) {
   return await res.json();
 }
 
-/** Resolve the calling merchant from either a secret API key or a publishable widget key. */
-async function resolveKey(req: Request) {
+/** Resolve the calling merchant from a secret API key, publishable widget key, or store id. */
+async function resolveKey(req: Request, storeIdFallback?: string) {
   const secret = req.headers.get("x-api-key");
   const pub = req.headers.get("x-public-key");
-  let query = admin.from("api_keys").select("id, merchant_id, store_id, revoked").limit(1);
+  const storeId = req.headers.get("x-store-id") || storeIdFallback;
+  let query = admin
+    .from("api_keys")
+    .select("id, merchant_id, store_id, revoked")
+    .eq("revoked", false)
+    .limit(1);
   if (secret) query = query.eq("key_hash", await sha256(secret));
   else if (pub) query = query.eq("public_key", pub);
+  else if (storeId) query = query.eq("store_id", storeId);
   else return null;
   const { data } = await query.maybeSingle();
   if (!data || data.revoked) return null;
   admin.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id).then();
   return data as { id: string; merchant_id: string; store_id: string };
 }
+
 
 async function featureEnabled(storeId: string, featureId: string) {
   const { data } = await admin
@@ -127,8 +134,9 @@ Deno.serve(async (req) => {
     const action = url.pathname.split("/").filter(Boolean).pop();
     const body = await req.json().catch(() => ({}));
 
-    const key = await resolveKey(req);
+    const key = await resolveKey(req, typeof body.store_id === "string" ? body.store_id : undefined);
     if (!key) return json({ error: "Invalid or missing API key" }, 401);
+
 
     // Public config lookup for the widget bootstrap.
     if (action === "config") {
@@ -159,6 +167,65 @@ Deno.serve(async (req) => {
       if (search) q = q.ilike("title", `%${search}%`);
       const { data: products } = await q;
       return json({ products: products ?? [] });
+    }
+
+    /** ---- Shopper Try-On Profile (owned by the platform, never by the store) ---- */
+    if (action === "profile" || action === "profile-photo" || action === "profile-delete") {
+      const me = await resolveShopper(req);
+      if (!me) return json({ error: "not_signed_in" }, 401);
+
+      let { data: profile } = await admin
+        .from("tryon_profiles")
+        .select("id, photo_path")
+        .eq("user_id", me.id)
+        .maybeSingle();
+      if (!profile) {
+        const created = await admin
+          .from("tryon_profiles")
+          .insert({ user_id: me.id })
+          .select("id, photo_path")
+          .single();
+        profile = created.data;
+      }
+      if (!profile) return json({ error: "profile_failed" }, 500);
+
+      if (action === "profile-photo") {
+        const image = typeof body.image === "string" ? body.image : "";
+        const match = image.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
+        if (!match) return json({ error: "invalid_image" }, 400);
+        const bytes = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));
+        if (bytes.length > 8 * 1024 * 1024) return json({ error: "image_too_large" }, 413);
+        const ext = match[1].split("/")[1].replace("jpeg", "jpg");
+        const path = `${me.id}/body-${Date.now()}.${ext}`;
+        const { error: upErr } = await admin.storage
+          .from("tryon-photos")
+          .upload(path, bytes, { contentType: match[1], upsert: true });
+        if (upErr) return json({ error: "upload_failed" }, 500);
+        if (profile.photo_path) await admin.storage.from("tryon-photos").remove([profile.photo_path]);
+        await admin
+          .from("tryon_profiles")
+          .update({ photo_path: path, photo_updated_at: new Date().toISOString() })
+          .eq("id", profile.id);
+        profile.photo_path = path;
+      }
+
+      if (action === "profile-delete" && profile.photo_path) {
+        await admin.storage.from("tryon-photos").remove([profile.photo_path]);
+        await admin.from("tryon_profiles").update({ photo_path: null }).eq("id", profile.id);
+        profile.photo_path = null;
+      }
+
+      let photoUrl: string | null = null;
+      if (profile.photo_path) {
+        const { data: signed } = await admin.storage
+          .from("tryon-photos")
+          .createSignedUrl(profile.photo_path, 3600);
+        photoUrl = signed?.signedUrl ?? null;
+      }
+      return json({
+        profile: { id: profile.id, has_photo: !!profile.photo_path, photo_url: photoUrl },
+        email: me.email,
+      });
     }
 
     const featureId = action === "battle" ? "outfit_battle" : "virtual_try_on";
