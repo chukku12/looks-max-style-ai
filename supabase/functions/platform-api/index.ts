@@ -42,19 +42,26 @@ async function callAI(body: unknown) {
   return await res.json();
 }
 
-/** Resolve the calling merchant from either a secret API key or a publishable widget key. */
-async function resolveKey(req: Request) {
+/** Resolve the calling merchant from a secret API key, publishable widget key, or store id. */
+async function resolveKey(req: Request, storeIdFallback?: string) {
   const secret = req.headers.get("x-api-key");
   const pub = req.headers.get("x-public-key");
-  let query = admin.from("api_keys").select("id, merchant_id, store_id, revoked").limit(1);
+  const storeId = req.headers.get("x-store-id") || storeIdFallback;
+  let query = admin
+    .from("api_keys")
+    .select("id, merchant_id, store_id, revoked")
+    .eq("revoked", false)
+    .limit(1);
   if (secret) query = query.eq("key_hash", await sha256(secret));
   else if (pub) query = query.eq("public_key", pub);
+  else if (storeId) query = query.eq("store_id", storeId);
   else return null;
   const { data } = await query.maybeSingle();
   if (!data || data.revoked) return null;
   admin.from("api_keys").update({ last_used_at: new Date().toISOString() }).eq("id", data.id).then();
   return data as { id: string; merchant_id: string; store_id: string };
 }
+
 
 async function featureEnabled(storeId: string, featureId: string) {
   const { data } = await admin
