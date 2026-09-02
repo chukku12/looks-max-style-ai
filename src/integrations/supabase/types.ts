@@ -890,8 +890,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      owns_merchant: { Args: { _merchant_id: string }; Returns: boolean }
-      owns_store: { Args: { _store_id: string }; Returns: boolean }
       spend_credits: {
         Args: {
           _feature_id: string
