@@ -134,8 +134,9 @@ Deno.serve(async (req) => {
     const action = url.pathname.split("/").filter(Boolean).pop();
     const body = await req.json().catch(() => ({}));
 
-    const key = await resolveKey(req);
+    const key = await resolveKey(req, typeof body.store_id === "string" ? body.store_id : undefined);
     if (!key) return json({ error: "Invalid or missing API key" }, 401);
+
 
     // Public config lookup for the widget bootstrap.
     if (action === "config") {
