@@ -43,10 +43,11 @@ const Wardrobe = () => {
     if (error) {
       toast.error("Failed to load wardrobe");
     } else {
-      setItems(data || []);
+      setItems(await signWardrobeUrls(data || []));
     }
     setLoading(false);
   };
+
 
   const handleItemAdded = (item: WardrobeItem) => {
     setItems((prev) => [item, ...prev]);
