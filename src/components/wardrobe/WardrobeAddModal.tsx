@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import type { WardrobeItem } from "@/pages/Wardrobe";
+import { signWardrobeUrl } from "@/lib/wardrobeImages";
+
 
 const categories = ["Tops", "Bottoms", "Outerwear", "Dresses", "Shoes", "Bags", "Accessories"];
 
