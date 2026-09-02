@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
 import type { WardrobeItem } from "@/pages/Wardrobe";
+import { signWardrobeUrl } from "@/lib/wardrobeImages";
+
 
 const categories = ["Tops", "Bottoms", "Outerwear", "Dresses", "Shoes", "Bags", "Accessories"];
 
@@ -111,8 +113,9 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
       toast.error("Failed to add item");
     } else if (data) {
       toast.success("Item added!");
-      onItemAdded(data);
+      onItemAdded({ ...data, image_url: await signWardrobeUrl(data.image_url) });
     }
+
     setSaving(false);
   };
 

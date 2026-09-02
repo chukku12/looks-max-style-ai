@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import WardrobeAddModal from "@/components/wardrobe/WardrobeAddModal";
 import WardrobeOutfitGenerator from "@/components/wardrobe/WardrobeOutfitGenerator";
+import { signWardrobeUrls } from "@/lib/wardrobeImages";
+
 
 const categories = ["All", "Tops", "Bottoms", "Outerwear", "Dresses", "Shoes", "Bags", "Accessories"];
 
@@ -43,10 +45,11 @@ const Wardrobe = () => {
     if (error) {
       toast.error("Failed to load wardrobe");
     } else {
-      setItems(data || []);
+      setItems(await signWardrobeUrls(data || []));
     }
     setLoading(false);
   };
+
 
   const handleItemAdded = (item: WardrobeItem) => {
     setItems((prev) => [item, ...prev]);
