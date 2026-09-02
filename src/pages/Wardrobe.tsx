@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import WardrobeAddModal from "@/components/wardrobe/WardrobeAddModal";
 import WardrobeOutfitGenerator from "@/components/wardrobe/WardrobeOutfitGenerator";
+import { signWardrobeUrls } from "@/lib/wardrobeImages";
+
 
 const categories = ["All", "Tops", "Bottoms", "Outerwear", "Dresses", "Shoes", "Bags", "Accessories"];
 
