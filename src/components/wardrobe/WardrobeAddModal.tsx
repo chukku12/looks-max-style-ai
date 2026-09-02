@@ -111,8 +111,9 @@ const WardrobeAddModal = ({ onClose, onItemAdded }: Props) => {
       toast.error("Failed to add item");
     } else if (data) {
       toast.success("Item added!");
-      onItemAdded(data);
+      onItemAdded({ ...data, image_url: await signWardrobeUrl(data.image_url) });
     }
+
     setSaving(false);
   };
 
