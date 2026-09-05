@@ -54,7 +54,7 @@ const ProfileSetup = () => {
     if (!user) return;
     setSaving(true);
     try {
-      const updateData: Record<string, any> = {
+      const updateData: Record<string, unknown> = {
         gender,
         age_range: ageRange,
         style_preference: selectedStyles,
@@ -63,7 +63,7 @@ const ProfileSetup = () => {
 
       const { error } = await supabase
         .from("profiles")
-        .update(updateData)
+        .update(updateData as never)
         .eq("id", user.id);
 
       if (error) throw error;
