@@ -28,8 +28,21 @@
   var ANON_KEY =
     "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRuYnl6dHR2em9sdmt1dGhrdGZtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI5ODk5NDMsImV4cCI6MjA4ODU2NTk0M30.Vj7YJLng0eiY0F_QJDmR-ANvfPnic9LJHHTkCXbc0xU";
 
-  var STORE_ID = (script && script.getAttribute("data-store-id")) || "";
-  var PUBLIC_KEY = (script && script.getAttribute("data-public-key")) || "";
+  /* The install URL is unique per store: /widget.js?store=<STORE_ID>&key=<PUBLIC_KEY>.
+     Data attributes still work and take priority. */
+  var srcParams = (function () {
+    try {
+      return new URL(script.src, window.location.href).searchParams;
+    } catch (e) {
+      return new URLSearchParams("");
+    }
+  })();
+
+  var STORE_ID =
+    (script && script.getAttribute("data-store-id")) || srcParams.get("store") || srcParams.get("s") || "";
+  var PUBLIC_KEY =
+    (script && script.getAttribute("data-public-key")) || srcParams.get("key") || srcParams.get("k") || "";
+
   var SESSION_KEY = "fashion_ai_session";
 
   /* ---------------------------------- session --------------------------------- */
