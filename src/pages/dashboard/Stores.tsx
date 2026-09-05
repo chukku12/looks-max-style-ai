@@ -19,7 +19,11 @@ const Stores = () => {
   const [saving, setSaving] = useState(false);
 
   const createStore = async () => {
-    if (!merchant || !name.trim()) return;
+    if (!name.trim()) return;
+    if (!merchant) {
+      toast.error("Your account is still loading — please refresh and try again");
+      return;
+    }
     setSaving(true);
     const { data, error } = await supabase
       .from("stores")
