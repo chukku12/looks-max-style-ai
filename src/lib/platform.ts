@@ -47,11 +47,17 @@ export async function createKeyMaterial() {
 
 /** Ensures the signed-in user has a merchant account + wallet, creating them on first visit. */
 export async function ensureMerchant(userId: string, email?: string | null) {
-  const { data: existing } = await supabase
-    .from("merchants")
-    .select("*")
-    .eq("owner_id", userId)
-    .maybeSingle();
+  const findExisting = async () => {
+    const { data } = await supabase
+      .from("merchants")
+      .select("*")
+      .eq("owner_id", userId)
+      .order("created_at", { ascending: true })
+      .limit(1);
+    return data?.[0] ?? null;
+  };
+
+  const existing = await findExisting();
   if (existing) return existing;
 
   const { data: created, error } = await supabase
@@ -63,7 +69,12 @@ export async function ensureMerchant(userId: string, email?: string | null) {
     })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error || !created) {
+    // A parallel tab may have created the account first.
+    const retry = await findExisting();
+    if (retry) return retry;
+    throw error;
+  }
 
   await supabase.from("credit_wallets").insert({ merchant_id: created.id });
   await supabase.from("credit_transactions").insert({
