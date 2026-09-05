@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { useMerchant } from "@/hooks/useMerchant";
 import { FUNCTIONS_BASE } from "@/lib/platform";
+import { buildSnippets, useWidgetCredentials } from "@/lib/widgetInstall";
+import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -70,28 +70,19 @@ const Step = ({
 );
 
 const Guide = () => {
-  const { stores, activeStore, activeStoreId, storeFeatures, wallet } = useMerchant();
-  const [publicKey, setPublicKey] = useState("pk_live_xxxxxxxx");
+  const { merchant, stores, activeStore, activeStoreId, storeFeatures, wallet } = useMerchant();
+  const { publicKey: activeKey, secret, generating, generate } = useWidgetCredentials(merchant?.id, activeStoreId);
   const origin = window.location.origin;
-
-  useEffect(() => {
-    if (!activeStoreId) return;
-    supabase
-      .from("api_keys")
-      .select("public_key")
-      .eq("store_id", activeStoreId)
-      .eq("revoked", false)
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => data?.public_key && setPublicKey(data.public_key));
-  }, [activeStoreId]);
+  const publicKey = activeKey ?? "pk_live_xxxxxxxx";
+  const storeId = activeStoreId ?? "YOUR_STORE_ID";
+  const generated = buildSnippets({ host: origin, storeId, publicKey });
+  const widgetUrl = generated.src;
 
   const enabled = storeFeatures.filter((f) => f.enabled).map((f) => f.feature_id);
 
   const embed = `<!-- 1. Load the platform once, before </body> -->
 <script
-  src="${origin}/widget.js"
-  data-public-key="${publicKey}"
+  src="${widgetUrl}"
   defer
 ></script>
 
@@ -127,7 +118,7 @@ FashionAI.openBattle({
 });`;
 
   const shopify = `1. Shopify admin → Online Store → Themes → ... → Edit code
-2. layout/theme.liquid → paste the <script src=".../widget.js"> tag just before </body>
+2. layout/theme.liquid → paste your unique <script src="…/widget.js?store=…"> tag just before </body>
 3. sections/main-product.liquid → paste the try-on <div> where you want the button:
 
 <div
@@ -140,7 +131,7 @@ FashionAI.openBattle({
 2. Add the loader script to the site footer:
 
 add_action('wp_footer', function () { ?>
-  <script src="${origin}/widget.js" data-public-key="${publicKey}" defer></script>
+  <script src="${widgetUrl}" defer></script>
 <?php });
 
 3. Add the button under the product summary:
@@ -155,8 +146,7 @@ add_action('woocommerce_single_product_summary', function () {
   const react = `// React / Next.js storefront
 useEffect(() => {
   const s = document.createElement("script");
-  s.src = "${origin}/widget.js";
-  s.dataset.publicKey = "${publicKey}";
+  s.src = "${widgetUrl}";
   s.defer = true;
   document.body.appendChild(s);
 }, []);
@@ -168,7 +158,7 @@ useEffect(() => {
 
   const mobile = `// Mobile apps: open the hosted widget in an in-app browser / WebView.
 // Camera + photo upload work inside the WebView.
-const url = "${origin}/widget?key=${publicKey}&mode=tryon"
+const url = "${origin}/widget?store=${storeId}&key=${publicKey}&mode=tryon"
   + "&productImage=" + encodeURIComponent(product.image)
   + "&productName=" + encodeURIComponent(product.title);
 
