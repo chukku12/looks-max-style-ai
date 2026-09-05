@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { useMerchant } from "@/hooks/useMerchant";
 import { FUNCTIONS_BASE } from "@/lib/platform";
+import { buildSnippets, useWidgetCredentials } from "@/lib/widgetInstall";
+import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -70,28 +70,19 @@ const Step = ({
 );
 
 const Guide = () => {
-  const { stores, activeStore, activeStoreId, storeFeatures, wallet } = useMerchant();
-  const [publicKey, setPublicKey] = useState("pk_live_xxxxxxxx");
+  const { merchant, stores, activeStore, activeStoreId, storeFeatures, wallet } = useMerchant();
+  const { publicKey: activeKey, secret, generating, generate } = useWidgetCredentials(merchant?.id, activeStoreId);
   const origin = window.location.origin;
-
-  useEffect(() => {
-    if (!activeStoreId) return;
-    supabase
-      .from("api_keys")
-      .select("public_key")
-      .eq("store_id", activeStoreId)
-      .eq("revoked", false)
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => data?.public_key && setPublicKey(data.public_key));
-  }, [activeStoreId]);
+  const publicKey = activeKey ?? "pk_live_xxxxxxxx";
+  const storeId = activeStoreId ?? "YOUR_STORE_ID";
+  const generated = buildSnippets({ host: origin, storeId, publicKey });
+  const widgetUrl = generated.src;
 
   const enabled = storeFeatures.filter((f) => f.enabled).map((f) => f.feature_id);
 
   const embed = `<!-- 1. Load the platform once, before </body> -->
 <script
-  src="${origin}/widget.js"
-  data-public-key="${publicKey}"
+  src="${widgetUrl}"
   defer
 ></script>
 
@@ -127,7 +118,7 @@ FashionAI.openBattle({
 });`;
 
   const shopify = `1. Shopify admin → Online Store → Themes → ... → Edit code
-2. layout/theme.liquid → paste the <script src=".../widget.js"> tag just before </body>
+2. layout/theme.liquid → paste your unique <script src="…/widget.js?store=…"> tag just before </body>
 3. sections/main-product.liquid → paste the try-on <div> where you want the button:
 
 <div
@@ -140,7 +131,7 @@ FashionAI.openBattle({
 2. Add the loader script to the site footer:
 
 add_action('wp_footer', function () { ?>
-  <script src="${origin}/widget.js" data-public-key="${publicKey}" defer></script>
+  <script src="${widgetUrl}" defer></script>
 <?php });
 
 3. Add the button under the product summary:
@@ -155,8 +146,7 @@ add_action('woocommerce_single_product_summary', function () {
   const react = `// React / Next.js storefront
 useEffect(() => {
   const s = document.createElement("script");
-  s.src = "${origin}/widget.js";
-  s.dataset.publicKey = "${publicKey}";
+  s.src = "${widgetUrl}";
   s.defer = true;
   document.body.appendChild(s);
 }, []);
@@ -168,7 +158,7 @@ useEffect(() => {
 
   const mobile = `// Mobile apps: open the hosted widget in an in-app browser / WebView.
 // Camera + photo upload work inside the WebView.
-const url = "${origin}/widget?key=${publicKey}&mode=tryon"
+const url = "${origin}/widget?store=${storeId}&key=${publicKey}&mode=tryon"
   + "&productImage=" + encodeURIComponent(product.image)
   + "&productName=" + encodeURIComponent(product.title);
 
@@ -317,7 +307,47 @@ export function fashionAI(secretKey) {
               Server-side only. Never put it in browser code. Lost it? Create a new key and revoke the old one.
             </li>
           </ul>
+
+          <div className="space-y-3 rounded-lg border border-border/60 bg-secondary/30 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-foreground">Your unique widget URL</strong>
+              <Button size="sm" onClick={() => generate(activeKey ? "Widget key (rotated)" : "Widget key")} disabled={!activeStoreId || generating}>
+                {activeKey ? "Regenerate keys" : "Generate install code"}
+              </Button>
+            </div>
+            <div className="flex items-center gap-2">
+              <Input readOnly value={widgetUrl} className="font-mono text-xs" />
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => {
+                  navigator.clipboard.writeText(widgetUrl);
+                  toast.success("Copied");
+                }}
+              >
+                <Copy className="h-4 w-4" />
+              </Button>
+            </div>
+            <p className="text-xs">
+              Store ID <code className="text-primary">{storeId}</code> — the URL carries it, so every snippet below is
+              already personalised for {activeStore?.name ?? "your store"}.
+            </p>
+            {secret && (
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">Secret key (shown once):</p>
+                <code className="block overflow-x-auto rounded bg-secondary px-3 py-2 text-xs">{secret}</code>
+              </div>
+            )}
+            <p className="text-xs">
+              Full generator with platform-specific snippets:{" "}
+              <Link className="text-primary underline" to="/dashboard/integration">
+                Widget Integration
+              </Link>
+              .
+            </p>
+          </div>
         </Step>
+
 
         <Step n={5} title="Add the widget to your storefront">
           <p>Copy the loader script and one placeholder div per product page.</p>
