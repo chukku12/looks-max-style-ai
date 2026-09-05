@@ -307,7 +307,47 @@ export function fashionAI(secretKey) {
               Server-side only. Never put it in browser code. Lost it? Create a new key and revoke the old one.
             </li>
           </ul>
+
+          <div className="space-y-3 rounded-lg border border-border/60 bg-secondary/30 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-foreground">Your unique widget URL</strong>
+              <Button size="sm" onClick={() => generate(activeKey ? "Widget key (rotated)" : "Widget key")} disabled={!activeStoreId || generating}>
+                {activeKey ? "Regenerate keys" : "Generate install code"}
+              </Button>
+            </div>
+            <div className="flex items-center gap-2">
+              <Input readOnly value={widgetUrl} className="font-mono text-xs" />
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => {
+                  navigator.clipboard.writeText(widgetUrl);
+                  toast.success("Copied");
+                }}
+              >
+                <Copy className="h-4 w-4" />
+              </Button>
+            </div>
+            <p className="text-xs">
+              Store ID <code className="text-primary">{storeId}</code> — the URL carries it, so every snippet below is
+              already personalised for {activeStore?.name ?? "your store"}.
+            </p>
+            {secret && (
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">Secret key (shown once):</p>
+                <code className="block overflow-x-auto rounded bg-secondary px-3 py-2 text-xs">{secret}</code>
+              </div>
+            )}
+            <p className="text-xs">
+              Full generator with platform-specific snippets:{" "}
+              <Link className="text-primary underline" to="/dashboard/integration">
+                Widget Integration
+              </Link>
+              .
+            </p>
+          </div>
         </Step>
+
 
         <Step n={5} title="Add the widget to your storefront">
           <p>Copy the loader script and one placeholder div per product page.</p>
