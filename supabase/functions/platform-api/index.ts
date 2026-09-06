@@ -132,7 +132,7 @@ Replace only the relevant clothing. Match the garment's exact colour, pattern, t
 The result must look like a real photograph.`,
           },
           { type: "image_url", image_url: { url: personDataUrl } },
-          { type: "image_url", image_url: { url: productImage } },
+          { type: "image_url", image_url: { url: productDataUrl } },
         ],
       },
     ],
