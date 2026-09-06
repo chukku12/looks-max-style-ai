@@ -111,14 +111,11 @@ async function shopperPhoto(userId: string) {
   const { data: file } = await admin.storage.from("tryon-photos").download(profile.photo_path);
   if (!file) return null;
   const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 8192) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-  }
-  return { profileId: profile.id, dataUrl: `data:${file.type || "image/jpeg"};base64,${btoa(binary)}` };
+  return { profileId: profile.id, dataUrl: `data:${file.type || "image/jpeg"};base64,${toBase64(bytes)}` };
 }
 
 async function generateTryOn(personDataUrl: string, productImage: string, productName?: string) {
+  const productDataUrl = await toDataUrl(productImage);
   const data = await callAI({
     model: "google/gemini-2.5-flash-image",
     messages: [
