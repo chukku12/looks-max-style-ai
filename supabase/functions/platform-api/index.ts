@@ -37,10 +37,30 @@ async function callAI(body: unknown) {
     console.error("AI gateway error", res.status, text);
     if (res.status === 429) throw new Error("rate_limited");
     if (res.status === 402) throw new Error("ai_credits_exhausted");
-    throw new Error("ai_failed");
+    if (res.status === 401 || res.status === 403) throw new Error("ai_unauthorized");
+    throw new Error(`ai_failed: ${res.status} ${text.slice(0, 300)}`);
   }
   return await res.json();
 }
+
+const toBase64 = (bytes: Uint8Array) => {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(binary);
+};
+
+/** Vertex cannot crawl merchant/CDN URLs, so inline every image as a data URL. */
+async function toDataUrl(src: string) {
+  if (src.startsWith("data:")) return src;
+  const res = await fetch(src, { headers: { "User-Agent": "Mozilla/5.0 FashionAI/1.0", Accept: "image/*" } });
+  if (!res.ok) throw new Error("product_image_unreachable");
+  const type = res.headers.get("content-type")?.split(";")[0] || "image/jpeg";
+  if (!type.startsWith("image/")) throw new Error("product_image_unreachable");
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.length > 12 * 1024 * 1024) throw new Error("product_image_too_large");
+  return `data:${type};base64,${toBase64(bytes)}`;
+}
+
 
 /** Resolve the calling merchant from a secret API key, publishable widget key, or store id. */
 async function resolveKey(req: Request, storeIdFallback?: string) {
