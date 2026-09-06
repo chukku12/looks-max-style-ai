@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMerchant } from "@/hooks/useMerchant";
-import { buildSnippets, useWidgetCredentials } from "@/lib/widgetInstall";
+import { buildSnippets, defaultWidgetHost, useWidgetCredentials } from "@/lib/widgetInstall";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +44,7 @@ const Integration = () => {
     merchant?.id,
     activeStoreId,
   );
-  const [widgetHost, setWidgetHost] = useState<string>(window.location.origin);
+  const [widgetHost, setWidgetHost] = useState<string>(defaultWidgetHost());
 
   const storeId = activeStoreId ?? "YOUR_STORE_ID";
   const pk = publicKey ?? "";

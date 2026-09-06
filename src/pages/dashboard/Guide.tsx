@@ -1,6 +1,6 @@
 import { useMerchant } from "@/hooks/useMerchant";
 import { FUNCTIONS_BASE } from "@/lib/platform";
-import { buildSnippets, useWidgetCredentials } from "@/lib/widgetInstall";
+import { buildSnippets, defaultWidgetHost, useWidgetCredentials } from "@/lib/widgetInstall";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -72,7 +72,7 @@ const Step = ({
 const Guide = () => {
   const { merchant, stores, activeStore, activeStoreId, storeFeatures, wallet } = useMerchant();
   const { publicKey: activeKey, secret, generating, generate } = useWidgetCredentials(merchant?.id, activeStoreId);
-  const origin = window.location.origin;
+  const origin = defaultWidgetHost();
   const publicKey = activeKey ?? "pk_live_xxxxxxxx";
   const storeId = activeStoreId ?? "YOUR_STORE_ID";
   const generated = buildSnippets({ host: origin, storeId, publicKey });
