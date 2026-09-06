@@ -1,6 +1,6 @@
 import { useMerchant } from "@/hooks/useMerchant";
 import { FUNCTIONS_BASE } from "@/lib/platform";
-import { buildSnippets, useWidgetCredentials } from "@/lib/widgetInstall";
+import { buildSnippets, defaultWidgetHost, useWidgetCredentials } from "@/lib/widgetInstall";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
