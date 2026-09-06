@@ -72,7 +72,7 @@ const Step = ({
 const Guide = () => {
   const { merchant, stores, activeStore, activeStoreId, storeFeatures, wallet } = useMerchant();
   const { publicKey: activeKey, secret, generating, generate } = useWidgetCredentials(merchant?.id, activeStoreId);
-  const origin = window.location.origin;
+  const origin = defaultWidgetHost();
   const publicKey = activeKey ?? "pk_live_xxxxxxxx";
   const storeId = activeStoreId ?? "YOUR_STORE_ID";
   const generated = buildSnippets({ host: origin, storeId, publicKey });

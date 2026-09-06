@@ -170,3 +170,22 @@ const url = "${origin}/widget?store=${storeId}&key=${publicKey}&mode=tryon"
   + "&productName=" + encodeURIComponent(product.title);`,
   };
 };
+
+/** The public, always-reachable home of widget.js. */
+export const PUBLISHED_WIDGET_HOST = "https://looks-max-style-ai.lovable.app";
+
+/**
+ * Preview/editor addresses are workspace-only, so a storefront script tag
+ * pointing at them returns "Forbidden". Always hand merchants the live domain.
+ */
+export const defaultWidgetHost = () => {
+  if (typeof window === "undefined") return PUBLISHED_WIDGET_HOST;
+  const host = window.location.hostname;
+  const isPreview =
+    host.includes("id-preview") ||
+    host.includes("lovableproject.com") ||
+    host.includes("lovable.dev") ||
+    host === "localhost" ||
+    host === "127.0.0.1";
+  return isPreview ? PUBLISHED_WIDGET_HOST : window.location.origin;
+};
