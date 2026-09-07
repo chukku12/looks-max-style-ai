@@ -114,33 +114,47 @@ async function shopperPhoto(userId: string) {
   return { profileId: profile.id, dataUrl: `data:${file.type || "image/jpeg"};base64,${toBase64(bytes)}` };
 }
 
+/** Fast image model via the dedicated generations endpoint (Nano Banana 2). */
 async function generateTryOn(personDataUrl: string, productImage: string, productName?: string) {
   const productDataUrl = await toDataUrl(productImage);
-  const data = await callAI({
-    model: "google/gemini-2.5-flash-image",
-    messages: [
-      {
-        role: "user",
-        content: [
-          {
-            type: "text",
-            text: `Edit the first photo (the shopper) so they are wearing the garment shown in the second image${
-              productName ? ` ("${productName}")` : ""
-            }.
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "google/gemini-3.1-flash-image",
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `Edit the first photo (the shopper) so they are wearing the garment shown in the second image${
+                productName ? ` ("${productName}")` : ""
+              }.
 Keep the shopper's face, body shape, skin tone, pose, background and lighting EXACTLY the same.
 Replace only the relevant clothing. Match the garment's exact colour, pattern, texture, cut and length.
 The result must look like a real photograph.`,
-          },
-          { type: "image_url", image_url: { url: personDataUrl } },
-          { type: "image_url", image_url: { url: productDataUrl } },
-        ],
-      },
-    ],
-    modalities: ["image", "text"],
+            },
+            { type: "image_url", image_url: { url: personDataUrl } },
+            { type: "image_url", image_url: { url: productDataUrl } },
+          ],
+        },
+      ],
+      modalities: ["image", "text"],
+    }),
   });
-  const image = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-  if (!image) throw new Error("no_image");
-  return image as string;
+  if (!res.ok) {
+    const text = await res.text();
+    console.error("AI image error", res.status, text);
+    if (res.status === 429) throw new Error("rate_limited");
+    if (res.status === 402) throw new Error("ai_credits_exhausted");
+    if (res.status === 401 || res.status === 403) throw new Error("ai_unauthorized");
+    throw new Error(`ai_failed: ${res.status} ${text.slice(0, 300)}`);
+  }
+  const data = await res.json();
+  const b64 = data?.data?.[0]?.b64_json;
+  if (!b64) throw new Error("no_image");
+  return `data:image/png;base64,${b64}`;
 }
 
 Deno.serve(async (req) => {
