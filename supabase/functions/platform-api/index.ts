@@ -278,6 +278,36 @@ Deno.serve(async (req) => {
       });
     }
 
+    /** ---- Try-on history (shopper owned, works across participating stores) ---- */
+    if (action === "history" || action === "save-look" || action === "delete-look") {
+      const me = await resolveShopper(req);
+      if (!me) return json({ error: "not_signed_in" }, 401);
+
+      if (action === "save-look") {
+        if (!body.id) return json({ error: "id_required" }, 400);
+        await admin
+          .from("tryon_generations")
+          .update({ saved: body.saved === false ? false : true })
+          .eq("id", body.id)
+          .eq("user_id", me.id);
+      }
+
+      if (action === "delete-look") {
+        if (!body.id) return json({ error: "id_required" }, 400);
+        await admin.from("tryon_generations").delete().eq("id", body.id).eq("user_id", me.id);
+      }
+
+      let q = admin
+        .from("tryon_generations")
+        .select("id, product_name, product_id, product_image_url, result_image_url, saved, created_at")
+        .eq("user_id", me.id)
+        .order("created_at", { ascending: false })
+        .limit(60);
+      if (body.saved_only) q = q.eq("saved", true);
+      const { data: items } = await q;
+      return json({ items: items ?? [] });
+    }
+
     const featureId = action === "battle" ? "outfit_battle" : "virtual_try_on";
     const enabled = await featureEnabled(key.store_id, featureId);
     if (!enabled) return json({ error: `Feature ${featureId} is not enabled for this store` }, 403);
