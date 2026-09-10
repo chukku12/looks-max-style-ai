@@ -273,16 +273,24 @@
       if (e.status === 401) return screenAuth(ctx);
       return screenError(ctx, e);
     }
-    if (data.profile.has_photo) return ctx.run(ctx);
+    if (data.profile.has_photo && !ctx.forcePhoto) return ctx.run(ctx);
+    ctx.forcePhoto = false;
+    screenPhotoUpload(ctx, data.profile.photo_url);
+  }
 
+  /** Upload / replace the one saved full-body photo. */
+  function screenPhotoUpload(ctx, existingUrl) {
     header(
       ctx.modal,
-      "Upload one full-body photo",
-      "Upload it once — every future try-on across this store uses the same saved photo. Stored securely on the platform.",
+      existingUrl ? "Your try-on photo" : "Upload one full-body photo",
+      existingUrl
+        ? "This photo is used for every try-on. Replace it any time — the new one is used from then on."
+        : "Upload it once — every future try-on uses the same saved photo. Stored securely on the platform.",
       ctx.close
     );
     var box = el("div", { class: "photo" });
-    box.appendChild(el("span", { class: "muted" }, "Stand straight, full body visible, good lighting."));
+    if (existingUrl) box.appendChild(el("img", { src: existingUrl, alt: "Your saved try-on photo" }));
+    else box.appendChild(el("span", { class: "muted" }, "Stand straight, full body visible, good lighting."));
     ctx.modal.appendChild(box);
 
     var input = el("input", { type: "file", accept: "image/*" });
@@ -291,9 +299,6 @@
     camera.style.display = "none";
     ctx.modal.appendChild(input);
     ctx.modal.appendChild(camera);
-
-    var err = el("div", { class: "err" });
-    err.style.display = "none";
 
     async function upload(file) {
       if (!file) return;
@@ -315,7 +320,7 @@
     };
 
     var grid = el("div", { class: "grid2" });
-    var g = el("button", { class: "btn" }, "Choose photo");
+    var g = el("button", { class: "btn" }, existingUrl ? "Replace photo" : "Choose photo");
     g.onclick = function () {
       input.click();
     };
@@ -326,7 +331,54 @@
     grid.appendChild(g);
     grid.appendChild(c);
     ctx.modal.appendChild(grid);
-    ctx.modal.appendChild(err);
+
+    if (existingUrl) {
+      var tools = el("div", { class: "tools" });
+      var cont = el("button", {}, "Continue with this photo");
+      cont.onclick = function () {
+        ctx.run(ctx);
+      };
+      var del = el("button", {}, "Delete photo");
+      del.onclick = async function () {
+        try {
+          await api("profile-delete", {});
+          screenPhotoUpload(ctx, null);
+        } catch (e) {
+          screenError(ctx, e);
+        }
+      };
+      tools.appendChild(cont);
+      tools.appendChild(del);
+      ctx.modal.appendChild(tools);
+    }
+  }
+
+  /** Shared footer links: change photo, my try-ons, sign out. */
+  function footerTools(ctx, extra) {
+    var tools = el("div", { class: "tools" });
+    (extra || []).forEach(function (item) {
+      var b = el("button", {}, item.label);
+      b.onclick = item.onClick;
+      tools.appendChild(b);
+    });
+    var change = el("button", {}, "Change my photo");
+    change.onclick = function () {
+      ctx.forcePhoto = true;
+      screenProfile(ctx);
+    };
+    var hist = el("button", {}, "My try-ons");
+    hist.onclick = function () {
+      screenHistory(ctx);
+    };
+    var out = el("button", {}, "Sign out");
+    out.onclick = function () {
+      writeSession(null);
+      screenAuth(ctx);
+    };
+    tools.appendChild(change);
+    tools.appendChild(hist);
+    tools.appendChild(out);
+    ctx.modal.appendChild(tools);
   }
 
   function screenError(ctx, e) {
@@ -361,32 +413,126 @@
         product_image: p.image,
         product_name: p.name,
         product_id: p.id,
+        product_url: p.url,
       });
       header(ctx.modal, "Your look", "AI generated from your saved Try-On Profile.", ctx.close);
       var box = el("div", { class: "photo" });
       box.appendChild(el("img", { src: out.image, alt: "Virtual try-on result" }));
       ctx.modal.appendChild(box);
+
       var grid = el("div", { class: "grid2" });
-      var again = el("button", { class: "btn ghost" }, "Regenerate");
-      again.onclick = function () {
-        runTryOn(ctx);
+      var saved = false;
+      var save = el("button", { class: "btn" }, "♡ Save to my try-ons");
+      save.onclick = async function () {
+        save.disabled = true;
+        try {
+          await api("save-look", { id: out.id, saved: !saved });
+          saved = !saved;
+          save.textContent = saved ? "♥ Saved" : "♡ Save to my try-ons";
+        } catch (e) {}
+        save.disabled = false;
       };
-      var dl = el("a", { href: out.image, download: "try-on.png" });
-      var save = el("button", { class: "btn" }, "Download");
-      dl.appendChild(save);
+      var dl = el("a", { href: out.image, download: "try-on.png", target: "_blank" });
       dl.style.textDecoration = "none";
-      grid.appendChild(again);
+      dl.appendChild(el("button", { class: "btn ghost" }, "Download"));
+      grid.appendChild(save);
       grid.appendChild(dl);
       ctx.modal.appendChild(grid);
-      ctx.modal.appendChild(el("p", { class: "sub" }, "Photo stored on the Fashion AI platform, never on this store."));
+
+      footerTools(ctx, [
+        {
+          label: "Regenerate",
+          onClick: function () {
+            runTryOn(ctx);
+          },
+        },
+      ]);
     } catch (e) {
       screenError(ctx, e);
     }
   }
 
+  /* -------------------------------- history ---------------------------------- */
+  async function screenHistory(ctx, savedOnly) {
+    header(ctx.modal, "My try-ons", "Everything you have tried on. Pick two to send into an Outfit Battle.", ctx.close);
+    loading(ctx.modal, "Loading your try-ons…");
+    var data;
+    try {
+      data = await api("history", { saved_only: !!savedOnly });
+    } catch (e) {
+      if (e.status === 401) return screenAuth(ctx);
+      return screenError(ctx, e);
+    }
+    header(ctx.modal, "My try-ons", "Tap two looks, then start an Outfit Battle.", ctx.close);
+
+    var tabs = el("div", { class: "tools" });
+    var all = el("button", {}, savedOnly ? "All try-ons" : "• All try-ons");
+    all.onclick = function () {
+      screenHistory(ctx, false);
+    };
+    var favs = el("button", {}, savedOnly ? "• Saved only" : "Saved only");
+    favs.onclick = function () {
+      screenHistory(ctx, true);
+    };
+    tabs.appendChild(all);
+    tabs.appendChild(favs);
+    ctx.modal.appendChild(tabs);
+
+    var items = data.items || [];
+    if (!items.length) {
+      ctx.modal.appendChild(el("p", { class: "muted" }, "No try-ons yet — try a product to get started."));
+      footerTools(ctx, []);
+      return;
+    }
+
+    var selected = [];
+    var grid = el("div", { class: "hist" });
+    var battleBtn = el("button", { class: "btn" }, "⚔️ Battle selected (0/2)");
+    battleBtn.disabled = true;
+
+    items.forEach(function (it) {
+      var card = el("div", { class: "item" });
+      if (it.result_image_url) card.appendChild(el("img", { src: it.result_image_url, alt: it.product_name || "Try-on" }));
+      card.appendChild(el("div", { class: "cap" }, it.product_name || "Look"));
+      var star = el("button", { class: "star" }, it.saved ? "♥" : "♡");
+      star.onclick = async function (e) {
+        e.stopPropagation();
+        it.saved = !it.saved;
+        star.textContent = it.saved ? "♥" : "♡";
+        try {
+          await api("save-look", { id: it.id, saved: it.saved });
+        } catch (err) {}
+      };
+      card.appendChild(star);
+      card.onclick = function () {
+        var i = selected.indexOf(it);
+        if (i >= 0) selected.splice(i, 1);
+        else if (selected.length < 2) selected.push(it);
+        card.classList.toggle("sel", selected.indexOf(it) >= 0);
+        battleBtn.textContent = "⚔️ Battle selected (" + selected.length + "/2)";
+        battleBtn.disabled = selected.length !== 2;
+      };
+      grid.appendChild(card);
+    });
+    ctx.modal.appendChild(grid);
+
+    battleBtn.onclick = function () {
+      ctx.options = {
+        productA: { name: selected[0].product_name, image: selected[0].product_image_url, id: selected[0].product_id },
+        productB: { name: selected[1].product_name, image: selected[1].product_image_url, id: selected[1].product_id },
+        occasion: ctx.options && ctx.options.occasion,
+      };
+      ctx.run = runBattle;
+      runBattle(ctx);
+    };
+    ctx.modal.appendChild(battleBtn);
+    footerTools(ctx, []);
+  }
+
   /* ------------------------------- battle flow -------------------------------- */
   async function runBattle(ctx) {
-    var o = ctx.options;
+    var o = ctx.options || {};
+    if (!o.productA || !o.productA.image || !o.productB || !o.productB.image) return screenHistory(ctx);
     header(ctx.modal, "Outfit Battle", null, ctx.close);
     loading(ctx.modal, "Judging both looks…");
     try {
@@ -414,6 +560,14 @@
         grid.appendChild(wrap);
       });
       ctx.modal.appendChild(grid);
+      footerTools(ctx, [
+        {
+          label: "Pick other looks",
+          onClick: function () {
+            screenHistory(ctx);
+          },
+        },
+      ]);
     } catch (e) {
       screenError(ctx, e);
     }
@@ -422,7 +576,7 @@
   /* ---------------------------------- public --------------------------------- */
   function open(runner, options) {
     var m = createModal();
-    var ctx = { modal: m.modal, close: m.close, options: options, run: runner };
+    var ctx = { modal: m.modal, close: m.close, options: options || {}, run: runner };
     screenProfile(ctx);
   }
 
