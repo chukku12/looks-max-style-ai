@@ -574,9 +574,9 @@
   }
 
   /* ---------------------------------- public --------------------------------- */
-  function open(runner, options) {
+  function open(runner, options, forcePhoto) {
     var m = createModal();
-    var ctx = { modal: m.modal, close: m.close, options: options || {}, run: runner };
+    var ctx = { modal: m.modal, close: m.close, options: options || {}, run: runner, forcePhoto: !!forcePhoto };
     screenProfile(ctx);
   }
 
