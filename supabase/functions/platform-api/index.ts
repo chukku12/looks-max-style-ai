@@ -322,7 +322,8 @@ Deno.serve(async (req) => {
 
     if (action === "try-on") {
       if (!body.product_image) return json({ error: "product_image is required" }, 400);
-      const result = await generateTryOn(photo.dataUrl, body.product_image, body.product_name);
+      const generated = await generateTryOn(photo.dataUrl, body.product_image, body.product_name);
+      const result = await storeResult(shopper.id, generated);
 
       const { error: spendError } = await admin.rpc("spend_credits", {
         _merchant_id: key.merchant_id,
