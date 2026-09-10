@@ -340,6 +340,8 @@ Deno.serve(async (req) => {
           user_id: shopper.id,
           store_id: key.store_id,
           product_name: body.product_name ?? null,
+          product_id: body.product_id ? String(body.product_id).slice(0, 200) : null,
+          product_url: body.product_url ? String(body.product_url).slice(0, 2000) : null,
           product_image_url: body.product_image.slice(0, 2000),
           result_image_url: result,
         })
