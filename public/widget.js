@@ -633,7 +633,17 @@
       var button = document.createElement("button");
       styleButton(button);
 
-      if (type === "battle") {
+      if (type === "history") {
+        button.textContent = host.getAttribute("data-label") || "🖼️ My try-ons";
+        button.onclick = function () {
+          FashionAI.openHistory();
+        };
+      } else if (type === "profile" || type === "settings") {
+        button.textContent = host.getAttribute("data-label") || "⚙️ Try-On settings";
+        button.onclick = function () {
+          FashionAI.openSettings();
+        };
+      } else if (type === "battle") {
         button.textContent = host.getAttribute("data-label") || "⚔️ Outfit Battle";
         button.onclick = function () {
           FashionAI.openBattle({
