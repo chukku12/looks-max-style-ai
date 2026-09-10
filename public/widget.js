@@ -667,6 +667,7 @@
             productId: host.getAttribute("data-product-id"),
             productImage: host.getAttribute("data-product-image"),
             productName: host.getAttribute("data-product-name"),
+            productUrl: host.getAttribute("data-product-url") || window.location.href,
           });
         };
       }
