@@ -589,7 +589,24 @@
       writeSession(null);
     },
     openTryOn: function (opts) {
-      open(runTryOn, { product: { id: opts.productId, name: opts.productName, image: opts.productImage } });
+      open(runTryOn, {
+        product: {
+          id: opts.productId,
+          name: opts.productName,
+          image: opts.productImage,
+          url: opts.productUrl,
+        },
+      });
+    },
+    openHistory: function () {
+      open(function (ctx) {
+        screenHistory(ctx);
+      }, {});
+    },
+    openSettings: function () {
+      open(function (ctx) {
+        screenHistory(ctx);
+      }, {}, true);
     },
     openBattle: function (opts) {
       open(runBattle, {
