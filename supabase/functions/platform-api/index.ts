@@ -157,6 +157,25 @@ The result must look like a real photograph.`,
   return `data:image/png;base64,${b64}`;
 }
 
+/** Persist a generated look as a real image file so history stays lightweight. */
+async function storeResult(userId: string, dataUrl: string) {
+  try {
+    const match = dataUrl.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
+    if (!match) return dataUrl;
+    const bytes = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));
+    const ext = match[1].split("/")[1].replace("jpeg", "jpg");
+    const path = `${userId}/tryon-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+    const { error } = await admin.storage
+      .from("outfit-images")
+      .upload(path, bytes, { contentType: match[1], upsert: true });
+    if (error) return dataUrl;
+    const { data } = admin.storage.from("outfit-images").getPublicUrl(path);
+    return data.publicUrl || dataUrl;
+  } catch (_e) {
+    return dataUrl;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
