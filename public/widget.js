@@ -147,6 +147,15 @@
     animation:spin .8s linear infinite; margin:26px auto; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .badge { font-size:11px; color:#d8ab3c; }
+  .hist { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px; }
+  .item { border:1px solid #1f1f1f; border-radius:12px; overflow:hidden; background:#111; cursor:pointer; position:relative; }
+  .item.sel { border-color:#d8ab3c; box-shadow:0 0 0 1px #d8ab3c inset; }
+  .item img { width:100%; aspect-ratio:3/4; object-fit:cover; display:block; }
+  .item .cap { padding:7px 8px; font-size:11.5px; color:#c9c9c9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .star { position:absolute; top:6px; right:6px; background:rgba(0,0,0,.6); border:0; color:#d8ab3c;
+    border-radius:999px; width:26px; height:26px; cursor:pointer; font-size:13px; line-height:1; }
+  .tools { display:flex; gap:14px; margin-top:14px; flex-wrap:wrap; }
+  .tools button { background:none;border:0;color:#d8ab3c;cursor:pointer;font-size:12.5px;padding:0; }
   `;
 
   function el(tag, attrs, html) {
