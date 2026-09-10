@@ -157,6 +157,25 @@ The result must look like a real photograph.`,
   return `data:image/png;base64,${b64}`;
 }
 
+/** Persist a generated look as a real image file so history stays lightweight. */
+async function storeResult(userId: string, dataUrl: string) {
+  try {
+    const match = dataUrl.match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
+    if (!match) return dataUrl;
+    const bytes = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));
+    const ext = match[1].split("/")[1].replace("jpeg", "jpg");
+    const path = `${userId}/tryon-${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+    const { error } = await admin.storage
+      .from("outfit-images")
+      .upload(path, bytes, { contentType: match[1], upsert: true });
+    if (error) return dataUrl;
+    const { data } = admin.storage.from("outfit-images").getPublicUrl(path);
+    return data.publicUrl || dataUrl;
+  } catch (_e) {
+    return dataUrl;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -259,6 +278,36 @@ Deno.serve(async (req) => {
       });
     }
 
+    /** ---- Try-on history (shopper owned, works across participating stores) ---- */
+    if (action === "history" || action === "save-look" || action === "delete-look") {
+      const me = await resolveShopper(req);
+      if (!me) return json({ error: "not_signed_in" }, 401);
+
+      if (action === "save-look") {
+        if (!body.id) return json({ error: "id_required" }, 400);
+        await admin
+          .from("tryon_generations")
+          .update({ saved: body.saved === false ? false : true })
+          .eq("id", body.id)
+          .eq("user_id", me.id);
+      }
+
+      if (action === "delete-look") {
+        if (!body.id) return json({ error: "id_required" }, 400);
+        await admin.from("tryon_generations").delete().eq("id", body.id).eq("user_id", me.id);
+      }
+
+      let q = admin
+        .from("tryon_generations")
+        .select("id, product_name, product_id, product_image_url, result_image_url, saved, created_at")
+        .eq("user_id", me.id)
+        .order("created_at", { ascending: false })
+        .limit(60);
+      if (body.saved_only) q = q.eq("saved", true);
+      const { data: items } = await q;
+      return json({ items: items ?? [] });
+    }
+
     const featureId = action === "battle" ? "outfit_battle" : "virtual_try_on";
     const enabled = await featureEnabled(key.store_id, featureId);
     if (!enabled) return json({ error: `Feature ${featureId} is not enabled for this store` }, 403);
@@ -273,7 +322,8 @@ Deno.serve(async (req) => {
 
     if (action === "try-on") {
       if (!body.product_image) return json({ error: "product_image is required" }, 400);
-      const result = await generateTryOn(photo.dataUrl, body.product_image, body.product_name);
+      const generated = await generateTryOn(photo.dataUrl, body.product_image, body.product_name);
+      const result = await storeResult(shopper.id, generated);
 
       const { error: spendError } = await admin.rpc("spend_credits", {
         _merchant_id: key.merchant_id,
@@ -290,6 +340,8 @@ Deno.serve(async (req) => {
           user_id: shopper.id,
           store_id: key.store_id,
           product_name: body.product_name ?? null,
+          product_id: body.product_id ? String(body.product_id).slice(0, 200) : null,
+          product_url: body.product_url ? String(body.product_url).slice(0, 2000) : null,
           product_image_url: body.product_image.slice(0, 2000),
           result_image_url: result,
         })

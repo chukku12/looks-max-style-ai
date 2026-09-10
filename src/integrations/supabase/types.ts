@@ -652,30 +652,39 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          product_id: string | null
           product_image_url: string | null
           product_name: string | null
+          product_url: string | null
           profile_id: string | null
           result_image_url: string | null
+          saved: boolean
           store_id: string | null
           user_id: string | null
         }
         Insert: {
           created_at?: string
           id?: string
+          product_id?: string | null
           product_image_url?: string | null
           product_name?: string | null
+          product_url?: string | null
           profile_id?: string | null
           result_image_url?: string | null
+          saved?: boolean
           store_id?: string | null
           user_id?: string | null
         }
         Update: {
           created_at?: string
           id?: string
+          product_id?: string | null
           product_image_url?: string | null
           product_name?: string | null
+          product_url?: string | null
           profile_id?: string | null
           result_image_url?: string | null
+          saved?: boolean
           store_id?: string | null
           user_id?: string | null
         }
