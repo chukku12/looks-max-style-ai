@@ -293,15 +293,22 @@
     else box.appendChild(el("span", { class: "muted" }, "Stand straight, full body visible, good lighting."));
     ctx.modal.appendChild(box);
 
-    var input = el("input", { type: "file", accept: "image/*" });
+    var input = el("input", { type: "file" });
     input.style.display = "none";
-    var camera = el("input", { type: "file", accept: "image/*", capture: "environment" });
+    var camera = el("input", { type: "file", capture: "environment" });
     camera.style.display = "none";
     ctx.modal.appendChild(input);
     ctx.modal.appendChild(camera);
 
     async function upload(file) {
       if (!file) return;
+      var isImage =
+        (file.type && file.type.indexOf("image/") === 0) ||
+        /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(file.name || "");
+      if (!isImage) {
+        screenError(ctx, new Error("That file can't be used as your photo — please pick an image (JPG, PNG, etc.)."));
+        return;
+      }
       header(ctx.modal, "Saving your photo", null, ctx.close);
       loading(ctx.modal, "Uploading securely…");
       try {
