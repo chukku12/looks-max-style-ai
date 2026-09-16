@@ -120,7 +120,6 @@ const TryOnProfileManager = ({ userId, compact }: { userId: string; compact?: bo
           <input
             ref={cameraRef}
             type="file"
-            accept="image/*"
             capture="environment"
             hidden
             onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
@@ -128,7 +127,6 @@ const TryOnProfileManager = ({ userId, compact }: { userId: string; compact?: bo
           <input
             ref={galleryRef}
             type="file"
-            accept="image/*"
             hidden
             onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
           />
