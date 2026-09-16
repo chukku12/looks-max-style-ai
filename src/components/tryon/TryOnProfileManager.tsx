@@ -59,6 +59,12 @@ const TryOnProfileManager = ({ userId, compact }: { userId: string; compact?: bo
 
   const upload = async (file: File) => {
     if (!profile) return;
+    const isImage =
+      file.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(file.name);
+    if (!isImage) {
+      toast.error("That file can't be used as your photo — please pick an image (JPG, PNG, etc.).");
+      return;
+    }
     setBusy(true);
     const ext = file.name.split(".").pop() || "jpg";
     const path = `${userId}/body-${Date.now()}.${ext}`;
@@ -114,7 +120,6 @@ const TryOnProfileManager = ({ userId, compact }: { userId: string; compact?: bo
           <input
             ref={cameraRef}
             type="file"
-            accept="image/*"
             capture="environment"
             hidden
             onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
@@ -122,7 +127,6 @@ const TryOnProfileManager = ({ userId, compact }: { userId: string; compact?: bo
           <input
             ref={galleryRef}
             type="file"
-            accept="image/*"
             hidden
             onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
           />
