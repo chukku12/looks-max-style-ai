@@ -524,9 +524,15 @@
     ctx.modal.appendChild(grid);
 
     battleBtn.onclick = function () {
+      var a = selected[0];
+      var b = selected[1];
+      if (!a.result_image_url || !b.result_image_url) {
+        header(ctx.modal, "My try-ons", "One of the selected looks has no image. Pick two looks with saved results.", ctx.close);
+        return;
+      }
       ctx.options = {
-        productA: { name: selected[0].product_name, image: selected[0].product_image_url, id: selected[0].product_id },
-        productB: { name: selected[1].product_name, image: selected[1].product_image_url, id: selected[1].product_id },
+        productA: { name: a.product_name, lookImage: a.result_image_url, id: a.product_id },
+        productB: { name: b.product_name, lookImage: b.result_image_url, id: b.product_id },
         occasion: ctx.options && ctx.options.occasion,
       };
       ctx.run = runBattle;
@@ -539,13 +545,15 @@
   /* ------------------------------- battle flow -------------------------------- */
   async function runBattle(ctx) {
     var o = ctx.options || {};
-    if (!o.productA || !o.productA.image || !o.productB || !o.productB.image) return screenHistory(ctx);
+    var hasLooks = o.productA && o.productA.lookImage && o.productB && o.productB.lookImage;
+    var hasProducts = o.productA && o.productA.image && o.productB && o.productB.image;
+    if (!hasLooks && !hasProducts) return screenHistory(ctx);
     header(ctx.modal, "Outfit Battle", null, ctx.close);
     loading(ctx.modal, "Judging both looks…");
     try {
       var out = await api("battle", {
-        product_a: { image: o.productA.image, name: o.productA.name, id: o.productA.id },
-        product_b: { image: o.productB.image, name: o.productB.name, id: o.productB.id },
+        product_a: { image: o.productA.image, look_image: o.productA.lookImage, name: o.productA.name, id: o.productA.id },
+        product_b: { image: o.productB.image, look_image: o.productB.lookImage, name: o.productB.name, id: o.productB.id },
         occasion: o.occasion,
       });
       header(

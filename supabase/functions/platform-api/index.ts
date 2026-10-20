@@ -315,12 +315,11 @@ Deno.serve(async (req) => {
     const shopper = await resolveShopper(req);
     if (!shopper) return json({ error: "Shopper is not signed in to a Try-On Profile" }, 401);
 
-    const photo = await shopperPhoto(shopper.id);
-    if (!photo) return json({ error: "no_tryon_photo" }, 428);
-
     const started = Date.now();
 
     if (action === "try-on") {
+      const photo = await shopperPhoto(shopper.id);
+      if (!photo) return json({ error: "no_tryon_photo" }, 428);
       if (!body.product_image) return json({ error: "product_image is required" }, 400);
       const generated = await generateTryOn(photo.dataUrl, body.product_image, body.product_name);
       const result = await storeResult(shopper.id, generated);
@@ -355,10 +354,56 @@ Deno.serve(async (req) => {
       const { product_a, product_b, occasion } = body;
       if (!product_a || !product_b) return json({ error: "product_a and product_b are required" }, 400);
 
-      const [lookA, lookB] = await Promise.all([
-        generateTryOn(photo.dataUrl, product_a.image, product_a.name),
-        generateTryOn(photo.dataUrl, product_b.image, product_b.name),
-      ]);
+      // Pre-rendered looks: the shopper picked two saved try-on results.
+      // Judge those exact images — never regenerate or substitute the profile photo.
+      const preA = typeof product_a.look_image === "string" ? product_a.look_image : null;
+      const preB = typeof product_b.look_image === "string" ? product_b.look_image : null;
+
+      let lookA: string;
+      let lookB: string;
+
+      if (preA || preB) {
+        if (!preA || !preB) {
+          return json({ error: "Both battle looks must be selected" }, 400);
+        }
+        const checkLook = async (url: string, label: string) => {
+          if (url.startsWith("data:image/")) return url;
+          if (!/^https?:\/\//i.test(url)) {
+            throw new Error(`${label} image is not a valid reference`);
+          }
+          const res = await fetch(url, { method: "GET" });
+          if (!res.ok) throw new Error(`${label} image is missing or no longer accessible`);
+          const buf = await res.arrayBuffer();
+          if (buf.byteLength === 0) throw new Error(`${label} image is empty`);
+          const contentType = res.headers.get("content-type") || "image/png";
+          const bytes = new Uint8Array(buf);
+          let binary = "";
+          const chunk = 0x8000;
+          for (let i = 0; i < bytes.length; i += chunk) {
+            binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+          }
+          return `data:${contentType};base64,${btoa(binary)}`;
+        };
+        try {
+          [lookA, lookB] = await Promise.all([
+            checkLook(preA, "Look A"),
+            checkLook(preB, "Look B"),
+          ]);
+        } catch (e) {
+          return json({ error: e instanceof Error ? e.message : "Selected look images are not accessible" }, 400);
+        }
+      } else {
+        // Product-page battle: render both products on the shopper's photo.
+        const photo = await shopperPhoto(shopper.id);
+        if (!photo) return json({ error: "no_tryon_photo" }, 428);
+        if (!product_a.image || !product_b.image) {
+          return json({ error: "product_a.image and product_b.image are required" }, 400);
+        }
+        [lookA, lookB] = await Promise.all([
+          generateTryOn(photo.dataUrl, product_a.image, product_a.name),
+          generateTryOn(photo.dataUrl, product_b.image, product_b.name),
+        ]);
+      }
 
       const judged = await callAI({
         model: "google/gemini-2.5-flash",
@@ -413,19 +458,24 @@ Use decimal scores out of 10 and avoid middle-of-the-road scoring. You MUST call
       });
       if (spendError) return json({ error: "insufficient_credits" }, 402);
 
+      // Store/return the shopper-facing image references (original URLs for
+      // pre-rendered looks), not the base64 copies sent to the AI judge.
+      const displayA = preA ?? lookA;
+      const displayB = preB ?? lookB;
+
       await admin.from("outfit_battles").insert({
         user_id: shopper.id,
         store_id: key.store_id,
         occasion: occasion ?? null,
-        image_a: lookA,
-        image_b: lookB,
+        image_a: displayA,
+        image_b: displayB,
         winner: verdict.winner,
         score_a: verdict.scoreA,
         score_b: verdict.scoreB,
         reasoning: verdict.reasoning,
       });
 
-      return json({ ...verdict, lookA, lookB });
+      return json({ ...verdict, lookA: displayA, lookB: displayB });
     }
 
     return json({ error: "Unknown endpoint" }, 404);
