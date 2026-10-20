@@ -315,12 +315,11 @@ Deno.serve(async (req) => {
     const shopper = await resolveShopper(req);
     if (!shopper) return json({ error: "Shopper is not signed in to a Try-On Profile" }, 401);
 
-    const photo = await shopperPhoto(shopper.id);
-    if (!photo) return json({ error: "no_tryon_photo" }, 428);
-
     const started = Date.now();
 
     if (action === "try-on") {
+      const photo = await shopperPhoto(shopper.id);
+      if (!photo) return json({ error: "no_tryon_photo" }, 428);
       if (!body.product_image) return json({ error: "product_image is required" }, 400);
       const generated = await generateTryOn(photo.dataUrl, body.product_image, body.product_name);
       const result = await storeResult(shopper.id, generated);
