@@ -458,19 +458,24 @@ Use decimal scores out of 10 and avoid middle-of-the-road scoring. You MUST call
       });
       if (spendError) return json({ error: "insufficient_credits" }, 402);
 
+      // Store/return the shopper-facing image references (original URLs for
+      // pre-rendered looks), not the base64 copies sent to the AI judge.
+      const displayA = preA ?? lookA;
+      const displayB = preB ?? lookB;
+
       await admin.from("outfit_battles").insert({
         user_id: shopper.id,
         store_id: key.store_id,
         occasion: occasion ?? null,
-        image_a: lookA,
-        image_b: lookB,
+        image_a: displayA,
+        image_b: displayB,
         winner: verdict.winner,
         score_a: verdict.scoreA,
         score_b: verdict.scoreB,
         reasoning: verdict.reasoning,
       });
 
-      return json({ ...verdict, lookA, lookB });
+      return json({ ...verdict, lookA: displayA, lookB: displayB });
     }
 
     return json({ error: "Unknown endpoint" }, 404);
