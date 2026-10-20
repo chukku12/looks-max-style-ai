@@ -545,13 +545,15 @@
   /* ------------------------------- battle flow -------------------------------- */
   async function runBattle(ctx) {
     var o = ctx.options || {};
-    if (!o.productA || !o.productA.image || !o.productB || !o.productB.image) return screenHistory(ctx);
+    var hasLooks = o.productA && o.productA.lookImage && o.productB && o.productB.lookImage;
+    var hasProducts = o.productA && o.productA.image && o.productB && o.productB.image;
+    if (!hasLooks && !hasProducts) return screenHistory(ctx);
     header(ctx.modal, "Outfit Battle", null, ctx.close);
     loading(ctx.modal, "Judging both looks…");
     try {
       var out = await api("battle", {
-        product_a: { image: o.productA.image, name: o.productA.name, id: o.productA.id },
-        product_b: { image: o.productB.image, name: o.productB.name, id: o.productB.id },
+        product_a: { image: o.productA.image, look_image: o.productA.lookImage, name: o.productA.name, id: o.productA.id },
+        product_b: { image: o.productB.image, look_image: o.productB.lookImage, name: o.productB.name, id: o.productB.id },
         occasion: o.occasion,
       });
       header(
