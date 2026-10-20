@@ -524,9 +524,15 @@
     ctx.modal.appendChild(grid);
 
     battleBtn.onclick = function () {
+      var a = selected[0];
+      var b = selected[1];
+      if (!a.result_image_url || !b.result_image_url) {
+        header(ctx.modal, "My try-ons", "One of the selected looks has no image. Pick two looks with saved results.", ctx.close);
+        return;
+      }
       ctx.options = {
-        productA: { name: selected[0].product_name, image: selected[0].product_image_url, id: selected[0].product_id },
-        productB: { name: selected[1].product_name, image: selected[1].product_image_url, id: selected[1].product_id },
+        productA: { name: a.product_name, lookImage: a.result_image_url, id: a.product_id },
+        productB: { name: b.product_name, lookImage: b.result_image_url, id: b.product_id },
         occasion: ctx.options && ctx.options.occasion,
       };
       ctx.run = runBattle;
