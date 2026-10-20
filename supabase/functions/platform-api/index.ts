@@ -354,10 +354,56 @@ Deno.serve(async (req) => {
       const { product_a, product_b, occasion } = body;
       if (!product_a || !product_b) return json({ error: "product_a and product_b are required" }, 400);
 
-      const [lookA, lookB] = await Promise.all([
-        generateTryOn(photo.dataUrl, product_a.image, product_a.name),
-        generateTryOn(photo.dataUrl, product_b.image, product_b.name),
-      ]);
+      // Pre-rendered looks: the shopper picked two saved try-on results.
+      // Judge those exact images — never regenerate or substitute the profile photo.
+      const preA = typeof product_a.look_image === "string" ? product_a.look_image : null;
+      const preB = typeof product_b.look_image === "string" ? product_b.look_image : null;
+
+      let lookA: string;
+      let lookB: string;
+
+      if (preA || preB) {
+        if (!preA || !preB) {
+          return json({ error: "Both battle looks must be selected" }, 400);
+        }
+        const checkLook = async (url: string, label: string) => {
+          if (url.startsWith("data:image/")) return url;
+          if (!/^https?:\/\//i.test(url)) {
+            throw new Error(`${label} image is not a valid reference`);
+          }
+          const res = await fetch(url, { method: "GET" });
+          if (!res.ok) throw new Error(`${label} image is missing or no longer accessible`);
+          const buf = await res.arrayBuffer();
+          if (buf.byteLength === 0) throw new Error(`${label} image is empty`);
+          const contentType = res.headers.get("content-type") || "image/png";
+          const bytes = new Uint8Array(buf);
+          let binary = "";
+          const chunk = 0x8000;
+          for (let i = 0; i < bytes.length; i += chunk) {
+            binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+          }
+          return `data:${contentType};base64,${btoa(binary)}`;
+        };
+        try {
+          [lookA, lookB] = await Promise.all([
+            checkLook(preA, "Look A"),
+            checkLook(preB, "Look B"),
+          ]);
+        } catch (e) {
+          return json({ error: e instanceof Error ? e.message : "Selected look images are not accessible" }, 400);
+        }
+      } else {
+        // Product-page battle: render both products on the shopper's photo.
+        const photo = await shopperPhoto(shopper.id);
+        if (!photo) return json({ error: "no_tryon_photo" }, 428);
+        if (!product_a.image || !product_b.image) {
+          return json({ error: "product_a.image and product_b.image are required" }, 400);
+        }
+        [lookA, lookB] = await Promise.all([
+          generateTryOn(photo.dataUrl, product_a.image, product_a.name),
+          generateTryOn(photo.dataUrl, product_b.image, product_b.name),
+        ]);
+      }
 
       const judged = await callAI({
         model: "google/gemini-2.5-flash",
